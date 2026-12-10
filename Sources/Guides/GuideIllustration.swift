@@ -426,6 +426,11 @@ final class GuideIllustration: NSView {
         applyColors()
     }
 
+    /// A plain black screen instead of the wallpaper (the README's GIF uses this).
+    var blackScreen = false {
+        didSet { applyColors() }
+    }
+
     private func applyColors() {
         let dark = isDark
         func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
@@ -433,8 +438,8 @@ final class GuideIllustration: NSView {
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        wallpaper.colors = dark
-            ? [rgb(0.13, 0.16, 0.36), rgb(0.33, 0.17, 0.42)]
+        wallpaper.colors = blackScreen ? [rgb(0.03, 0.03, 0.035), rgb(0.03, 0.03, 0.035)]
+            : dark ? [rgb(0.13, 0.16, 0.36), rgb(0.33, 0.17, 0.42)]
             : [rgb(0.62, 0.74, 0.98), rgb(0.97, 0.8, 0.88)]
         base.fillColor = dark ? rgb(0.3, 0.31, 0.33) : rgb(0.82, 0.83, 0.85)
         lip.fillColor = dark ? rgb(0.2, 0.2, 0.22) : rgb(0.66, 0.67, 0.7)
