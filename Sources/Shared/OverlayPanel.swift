@@ -1,0 +1,91 @@
+import AppKit
+
+/// A floating, borderless window that never takes focus, so your typing stays where it was.
+/// Every Peek surface on screen is one: the card, the guide lines, the fill light, the thumbnail.
+/// All of them are left out of screen sharing and screenshots.
+final class OverlayPanel: NSPanel {
+    private var animationGeneration = 0
+
+    init(level: NSWindow.Level, ignoresMouse: Bool = false) {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        self.level = level
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        animationBehavior = .none
+        ignoresMouseEvents = ignoresMouse
+        sharingType = .none
+    }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+    // Let the card rest against the notch and sit anywhere, even partly off screen.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
+    /// A layer-backed content view, ready for sublayers.
+    static func layerView() -> NSView {
+        let view = NSView()
+        view.wantsLayer = true
+        return view
+    }
+
+    /// Fade the whole window. Starting another fade or frame animation skips this one's completion,
+    /// so, for example, a card that reopens mid-fade is never ordered out.
+    func fade(to alpha: CGFloat, duration: TimeInterval, completion: (() -> Void)? = nil) {
+        run(duration: duration, curve: CAMediaTimingFunction(name: .easeOut), completion: completion) {
+            self.animator().alphaValue = alpha
+        }
+    }
+
+    func animate(to frame: NSRect, duration: TimeInterval, curve: CAMediaTimingFunction) {
+        run(duration: duration, curve: curve, completion: nil) {
+            self.animator().setFrame(frame, display: true)
+        }
+    }
+
+    private func run(duration: TimeInterval, curve: CAMediaTimingFunction,
+                     completion: (() -> Void)?, changes: @escaping () -> Void) {
+        animationGeneration += 1
+        let generation = animationGeneration
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = duration
+            context.timingFunction = curve
+            changes()
+        }, completionHandler: { [weak self] in
+            guard let self, self.animationGeneration == generation else { return }
+            completion?()
+        })
+    }
+}
+
+extension NSWindow.Level {
+    /// Peek's windows, bottom to top.
+    /// The fill light: above apps and the Dock, below the menu bar, so menu bar icons stay usable.
+    static let peekFillLight = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
+    /// The guide lines: just under the card.
+    static let peekGuideLines = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
+    /// The card: above the menu bar, so it can rest against the notch.
+    static let peekCard = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2)
+    /// The snapshot thumbnail: on top of everything else of Peek's.
+    static let peekThumbnail = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 3)
+}
+
+extension NSScreen {
+    /// The screen the point is on (screen coordinates), if any.
+    static func containing(_ point: NSPoint) -> NSScreen? {
+        screens.first { $0.frame.contains(point) }
+    }
+
+    /// The screen under the mouse, falling back to the main screen.
+    static var underMouse: NSScreen? {
+        containing(NSEvent.mouseLocation) ?? main
+    }
+
+    /// The display's ID, for APIs below AppKit.
+    var displayID: CGDirectDisplayID? {
+        deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
+    }
+}
