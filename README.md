@@ -4,25 +4,23 @@ Sometimes I just want to check myself out. Make sure I don't look too crazy. The
 
 <img src="AppStore/Screenshots/hover.gif" width="640" alt="Hovering the notch opens Peek; moving away closes it">
 
-### UX
-
-#### The card waits for you
-
-<img src="AppStore/Screenshots/guides.gif" width="640" alt="The card stays open while the pointer heads for it, and closes when it strays">
+## UX
 
 Leaving the notch doesn't close the card right away. As long as your pointer keeps heading toward it, the card stays open. Stop, turn back or stray off the path and it closes. Turn on **Show Guide Lines** to see that path.
 
-#### See through the Ring Light
+<img src="AppStore/Screenshots/guides.gif" width="640" alt="The card stays open while the pointer heads for it, and closes when it strays">
+
+### See through the Ring Light
 
 <img src="AppStore/Screenshots/ring-light.gif" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
 
-The Ring Light covers the edges of your screen, but it never gets in the way. Wherever your pointer goes, the light fades out in a soft circle around it, so you can see and click whatever is underneath.
+The Ring Light covers the edges of your screen. Wherever your pointer goes, the light fades out so you can see and click whatever is underneath.
 
-### Privacy
+## Privacy
 
 Peek records nothing and collects no data. The camera runs only while the mirror is open and turns off a few seconds after it closes.
 
-### Build from source
+## Build from source
 
 Requires macOS 13 or later and Xcode.
 
@@ -34,6 +32,6 @@ This builds a sandboxed copy signed for your own Mac and opens it. You can also 
 
 The code is in `Sources`, one folder per part of the app. `AppStore/Tools` renders the icon, screenshots and the GIFs, and `docs` is the website.
 
-### License
+## License
 
 MIT. See [LICENSE](LICENSE).
