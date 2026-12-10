@@ -18,7 +18,6 @@ enum MakeGIF {
         let picture = GuideIllustration()
         picture.appearance = NSAppearance(named: .darkAqua)
         picture.viewDidChangeEffectiveAppearance()
-        picture.blackScreen = true
 
         let frames = Int((scene.length / frameDelay).rounded())
         let url = URL(fileURLWithPath: output)

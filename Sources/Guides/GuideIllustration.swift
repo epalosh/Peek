@@ -426,11 +426,6 @@ final class GuideIllustration: NSView {
         applyColors()
     }
 
-    /// A plain black screen instead of the wallpaper (the README's GIF uses this).
-    var blackScreen = false {
-        didSet { applyColors() }
-    }
-
     private func applyColors() {
         let dark = isDark
         func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
@@ -438,19 +433,17 @@ final class GuideIllustration: NSView {
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        wallpaper.colors = blackScreen ? [rgb(0.03, 0.03, 0.035), rgb(0.03, 0.03, 0.035)]
-            : dark ? [rgb(0.13, 0.16, 0.36), rgb(0.33, 0.17, 0.42)]
-            : [rgb(0.62, 0.74, 0.98), rgb(0.97, 0.8, 0.88)]
+        // A black screen in both modes, so the menu bar on it is always light on dark.
+        wallpaper.colors = [rgb(0.03, 0.03, 0.035), rgb(0.03, 0.03, 0.035)]
         base.fillColor = dark ? rgb(0.3, 0.31, 0.33) : rgb(0.82, 0.83, 0.85)
         lip.fillColor = dark ? rgb(0.2, 0.2, 0.22) : rgb(0.66, 0.67, 0.7)
         bezel.fillColor = rgb(0.06, 0.06, 0.07)
         bezel.strokeColor = dark ? rgb(0.35, 0.36, 0.38) : rgb(0.7, 0.71, 0.74)
         bezel.lineWidth = 1.5
-        menuBar.backgroundColor = dark ? rgb(0, 0, 0, 0.3) : rgb(1, 1, 1, 0.4)
-        let ink = dark ? rgb(1, 1, 1, 0.85) : rgb(0, 0, 0, 0.75)
-        menuBarItems.fillColor = ink
+        menuBar.backgroundColor = rgb(0, 0, 0, 0.3)
+        menuBarItems.fillColor = rgb(1, 1, 1, 0.85)
         peekIconLayer.contents = NSImage(systemSymbolName: "camera.aperture", accessibilityDescription: nil)
-            .map { Drawing.tinted($0, dark ? .white : .black) }
+            .map { Drawing.tinted($0, .white) }
         menuLayer.backgroundColor = dark ? rgb(0.17, 0.17, 0.19, 0.97) : rgb(0.97, 0.97, 0.98, 0.97)
         menuLayer.borderColor = dark ? rgb(1, 1, 1, 0.12) : rgb(0, 0, 0, 0.1)
         menuTextColor = dark ? rgb(1, 1, 1, 0.9) : rgb(0, 0, 0, 0.85)
