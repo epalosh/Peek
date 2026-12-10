@@ -14,6 +14,8 @@ Leaving the notch doesn't close the card right away. As long as your pointer kee
 
 ### See through the Ring Light
 
+![The Ring Light fades around the pointer, showing the notification and icons under it](AppStore/Screenshots/ring-light.gif)
+
 The Ring Light covers the edges of your screen, but it never gets in the way. Wherever your pointer goes, the light fades out in a soft circle around it, so you can see and click whatever is underneath.
 
 ## Privacy
