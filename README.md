@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="docs/icon.png" width="128" alt="Peek app icon">
-</p>
-
 <h1 align="center">Peek</h1>
 
 Sometimes I just want to check myself out. Make sure I don't look too crazy. There are many little apps out there that do this already. However, UX is an opinion and I found some of them not to my liking. This is my opinion as to how an app like this should work. All design, features, and UX decisions were made by me.
