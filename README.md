@@ -1,6 +1,10 @@
 # Peek
 
-Built this for myself on a bored Thursday morning. Sometimes I just want to check and make sure I don't look too crazy! There are many little apps out there that do this already. However, UX is an opinion and I found some of them not to my liking. This is my opinion as to how an app like this should work.
+I built this for myself on a bored Thursday morning. 
+
+Sometimes I just want to check myself out. Make sure I don't look too crazy. There are many little apps out there that do this already. However, UX is an opinion and I found some of them not to my liking. This is my opinion as to how an app like this should work.
+
+All design, features, and UX decisions were made by me.
 
 ![Hovering the notch opens Peek; moving away closes it](AppStore/Screenshots/hover.gif)
 
