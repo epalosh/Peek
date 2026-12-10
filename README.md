@@ -6,19 +6,19 @@ Sometimes I just want to check myself out. Make sure I don't look too crazy. The
 
 ## UX
 
-Leaving the notch doesn't close the card right away. As long as your pointer keeps heading toward it, the card stays open. Stop, turn back or stray off the path and it closes. Turn on **Show Guide Lines** to see that path.
+There's a commonly used UX trick to mask cursor movement towards a new menu using a triangle. In this case, we use the triangle method to determine the user's intent twords adjusting their peek window. This way, leaving the notch doesn't close the card right away. As long as the user's pointer keeps heading toward it, the card stays open.
 
 <img src="AppStore/Screenshots/guides.gif" width="640" alt="The card stays open while the pointer heads for it, and closes when it strays">
 
 ### See through the Ring Light
 
-<img src="AppStore/Screenshots/ring-light.gif" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
+The Ring Light covers the edges of your screen. However, the pointer gets masked so you can see below it.
 
-The Ring Light covers the edges of your screen. Wherever your pointer goes, the light fades out so you can see and click whatever is underneath.
+<img src="AppStore/Screenshots/ring-light.gif" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
 
 ## Privacy
 
-Peek records nothing and collects no data. The camera runs only while the mirror is open and turns off a few seconds after it closes.
+Peek records nothing and collects no data. The camera runs only while the mirror is open.
 
 ## Build from source
 
