@@ -1,16 +1,15 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// Renders the tutorial's hover page, one full loop, as an animated GIF for the README.
+/// Renders tutorial pages, one full loop each, as animated GIFs for the README.
 /// From the project folder:
 ///   swiftc -parse-as-library $(ls Sources/**/*.swift | grep -v App/main.swift) AppStore/Tools/make-gif.swift \
 ///     -o /tmp/make-gif && /tmp/make-gif
 @main
 enum MakeGIF {
-    static let scene = GuideScene.hover
+    static let gifs: [(scene: GuideScene, file: String)] = [(.hover, "hover"), (.guides, "guides")]
     static let scale: CGFloat = 1.6
     static let frameDelay = 0.05  // 20 frames a second
-    static let output = "AppStore/Screenshots/hover.gif"
 
     static func main() {
         _ = NSApplication.shared
@@ -19,17 +18,20 @@ enum MakeGIF {
         picture.appearance = NSAppearance(named: .darkAqua)
         picture.viewDidChangeEffectiveAppearance()
 
-        let frames = Int((scene.length / frameDelay).rounded())
-        let url = URL(fileURLWithPath: output)
-        let gif = CGImageDestinationCreateWithURL(url as CFURL, UTType.gif.identifier as CFString, frames, nil)!
-        CGImageDestinationSetProperties(gif, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
-        let frameProperties = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: frameDelay]] as CFDictionary
-        for i in 0..<frames {
-            picture.still(scene, at: Double(i) * frameDelay)
-            CGImageDestinationAddImage(gif, render(picture), frameProperties)
+        for (scene, file) in gifs {
+            let frames = Int((scene.length / frameDelay).rounded())
+            let output = "AppStore/Screenshots/\(file).gif"
+            let gif = CGImageDestinationCreateWithURL(URL(fileURLWithPath: output) as CFURL,
+                                                      UTType.gif.identifier as CFString, frames, nil)!
+            CGImageDestinationSetProperties(gif, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+            let frameProperties = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: frameDelay]] as CFDictionary
+            for i in 0..<frames {
+                picture.still(scene, at: Double(i) * frameDelay)
+                CGImageDestinationAddImage(gif, render(picture), frameProperties)
+            }
+            CGImageDestinationFinalize(gif)
+            print("Wrote \(frames) frames to \(output).")
         }
-        CGImageDestinationFinalize(gif)
-        print("Wrote \(frames) frames to \(output).")
     }
 
     /// The drawn MacBook on the tutorial window's dark background.
