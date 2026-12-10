@@ -8,7 +8,7 @@ import AppKit
 /// - Clicking the notch, or the pin on the card, pins it open until it's unpinned.
 ///
 /// It also coordinates the things that hold the card open for a moment:
-/// snapshots, and previewing the fill light from the menu.
+/// snapshots, and previewing the ring light from the menu.
 final class PeekController {
     private enum Timing {
         static let warmUpAfter: TimeInterval = 0.05  // dwell before the camera starts: ignores fly-bys
@@ -41,7 +41,7 @@ final class PeekController {
     }
 
     let guideLines = GuideLinesOverlay()
-    let fillLight = FillLight()
+    let ringLight = RingLight()
     /// Peek's menu, also shown on a right-click of the card.
     var contextMenu: NSMenu?
 
@@ -64,11 +64,11 @@ final class PeekController {
     private var heldForSnapshot = false
     /// A snapshot is waiting for the camera to warm up.
     private var pendingSnapshot = false
-    /// The fill light is being set up from the menu: the light and the card stay up to show the effect.
-    private var previewingFillLight = false
+    /// The ring light is being set up from the menu: the light and the card stay up to show the effect.
+    private var previewingRingLight = false
 
     private var isHeldOpen: Bool {
-        isPinned || heldForSnapshot || previewingFillLight || mirror.isInteracting
+        isPinned || heldForSnapshot || previewingRingLight || mirror.isInteracting
     }
 
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
@@ -231,7 +231,7 @@ final class PeekController {
 
     // MARK: - Open and close
 
-    /// `counted`: whether this counts toward Lifetime peeks (fill light previews don't).
+    /// `counted`: whether this counts toward Lifetime peeks (ring light previews don't).
     private func open(on screen: NSScreen, mouse: NSPoint, counted: Bool = true) {
         camera.warmUp()
         state = .open(screen: screen, phase: .inNotch)
@@ -247,7 +247,7 @@ final class PeekController {
         panel.orderFrontRegardless()
         mirror.popIn(duration: 0.24)
         panel.fade(to: 1, duration: 0.16)
-        if fillLight.isOn { fillLight.show(on: screen) }
+        if ringLight.isOn { ringLight.show(on: screen) }
     }
 
     private func close() {
@@ -256,7 +256,7 @@ final class PeekController {
         heldForSnapshot = false
         pendingSnapshot = false
         guideLines.hide()
-        if !previewingFillLight { fillLight.hide() }
+        if !previewingRingLight { ringLight.hide() }
         camera.rememberLastFrame()
         mirror.popOut(duration: 0.14)
         panel.fade(to: 0, duration: 0.14) { [weak self] in self?.panel.orderOut(nil) }
@@ -323,32 +323,32 @@ final class PeekController {
         }
     }
 
-    // MARK: - Fill light
+    // MARK: - Ring light
 
-    func setFillLight(_ on: Bool) {
-        fillLight.isOn = on
+    func setRingLight(_ on: Bool) {
+        ringLight.isOn = on
         if case .open(let screen, _) = state {
-            on ? fillLight.show(on: screen) : fillLight.hide()
+            on ? ringLight.show(on: screen) : ringLight.hide()
         }
     }
 
-    /// While the fill light is set up from the menu, show the light and the camera together,
+    /// While the ring light is set up from the menu, show the light and the camera together,
     /// so you can see how it actually lights your face. When the preview ends, the card closes
     /// as usual unless the cursor is on it or it's pinned.
-    func previewFillLight(_ on: Bool) {
-        previewingFillLight = on
+    func previewRingLight(_ on: Bool) {
+        previewingRingLight = on
         guard on else {
-            if !state.isOpen || !fillLight.isOn { fillLight.hide() }
+            if !state.isOpen || !ringLight.isOn { ringLight.hide() }
             return
         }
         if case .open(let screen, _) = state {
-            fillLight.show(on: screen)
+            ringLight.show(on: screen)
             return
         }
         guard let screen = NSScreen.underMouse else { return }
         if isEnabled, Camera.isAuthorized {
             open(on: screen, mouse: NSEvent.mouseLocation, counted: false)
         }
-        fillLight.show(on: screen)
+        ringLight.show(on: screen)
     }
 }

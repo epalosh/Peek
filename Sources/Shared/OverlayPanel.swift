@@ -1,7 +1,7 @@
 import AppKit
 
 /// A floating, borderless window that never takes focus, so your typing stays where it was.
-/// Every Peek surface on screen is one: the card, the guide lines, the fill light, the thumbnail.
+/// Every Peek surface on screen is one: the card, the guide lines, the ring light, the thumbnail.
 /// All of them are left out of screen sharing and screenshots.
 final class OverlayPanel: NSPanel {
     private var animationGeneration = 0
@@ -63,8 +63,8 @@ final class OverlayPanel: NSPanel {
 
 extension NSWindow.Level {
     /// Peek's windows, bottom to top.
-    /// The fill light: above apps and the Dock, below the menu bar, so menu bar icons stay usable.
-    static let peekFillLight = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
+    /// The ring light: above apps and the Dock, below the menu bar, so menu bar icons stay usable.
+    static let peekRingLight = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
     /// The guide lines: just under the card.
     static let peekGuideLines = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
     /// The card: above the menu bar, so it can rest against the notch.

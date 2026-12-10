@@ -16,7 +16,7 @@ final class GuideWindowController: NSObject, NSWindowDelegate {
                     Page(title: "Hover over the notch to reveal the camera.", detail: "Move away and it disappears.", scene: .hover),
                     Page(title: "Drag to move. Use corners to resize.", detail: "Peek remembers where you leave it.", scene: .move),
                     Page(title: "Click the shutter to take a picture.", detail: "Or press ⌘⇧6.", scene: .snapshot),
-                    Page(title: "Optional: Enable a fill light.", detail: "The toggle can be found in Settings.", scene: .fillLight),
+                    Page(title: "Optional: Enable a ring light.", detail: "The toggle can be found in Settings.", scene: .ringLight),
                 ]
             case .guideLines:
                 return [

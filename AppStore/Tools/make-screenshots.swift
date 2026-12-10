@@ -12,7 +12,7 @@ enum MakeScreenshots {
         ("2-hover", "Hover the notch. See yourself.", .hover, 2.2),
         ("3-move", "Drag it anywhere. Resize from the corners.", .move, 3.3),
         ("4-snapshot", "Snap a photo with one click, or ⌘⇧6.", .snapshot, 1.6),
-        ("5-fill-light", "Light your face with Fill Light.", .fillLight, 3.6),
+        ("5-ring-light", "Light your face with Ring Light.", .ringLight, 3.6),
         ("6-guide", "Head for the card and it waits for you.", .guides, 0.8),
     ]
 
@@ -37,7 +37,7 @@ enum MakeScreenshots {
         let ctx = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
                             space: CGColorSpace(name: CGColorSpace.sRGB)!,
                             bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-        // Background: deep graphite with a faint warm glow from the top, like Fill Light.
+        // Background: deep graphite with a faint warm glow from the top, like Ring Light.
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
         let base = CGGradient(colorsSpace: space, colors: [CGColor(srgbRed: 0.13, green: 0.13, blue: 0.16, alpha: 1),
                                                            CGColor(srgbRed: 0.05, green: 0.05, blue: 0.07, alpha: 1)] as CFArray,

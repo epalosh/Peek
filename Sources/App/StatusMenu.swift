@@ -8,8 +8,8 @@ import AppKit
 ///     Show Snapshots Folder        (Pictures → Peek)
 ///     ─────────
 ///     Settings
-///       Fill Light               [switch]   (the menu stays open)
-///         Warmth      ────○────    (greyed out while Fill Light is off)
+///       Ring Light               [switch]   (the menu stays open)
+///         Warmth      ────○────    (greyed out while Ring Light is off)
 ///         Brightness  ──────○──
 ///       Pin
 ///       Show Guide Lines
@@ -29,14 +29,14 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let cameraItem = NSMenuItem(title: "Allow camera access…", action: nil, keyEquivalent: "")
     private let pinItem = NSMenuItem(title: "Pin", action: nil, keyEquivalent: "")
     private let guideLinesItem = NSMenuItem(title: "Show Guide Lines", action: nil, keyEquivalent: "")
-    private let fillLightRow = SwitchRow(title: "Fill Light", style: .item)
+    private let ringLightRow = SwitchRow(title: "Ring Light", style: .item)
     private let warmthRow = SliderRow(title: "Warmth")
     private let brightnessRow = SliderRow(title: "Brightness")
     private let warmthItem = NSMenuItem()
     private let brightnessItem = NSMenuItem()
     private let loginItem = NSMenuItem(title: "Open at Login", action: nil, keyEquivalent: "")
     private let lifetimeItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-    /// The light and the camera are up while the fill light is being set up; they go away
+    /// The light and the camera are up while the ring light is being set up; they go away
     /// when the menu closes.
     private var previewing = false
 
@@ -57,15 +57,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         menu.addItem(sectionHeader("Settings"))
-        let fillLightItem = NSMenuItem()
-        fillLightItem.view = fillLightRow
-        fillLightRow.onToggle = { [weak self] on in self?.setFillLight(on) }
-        menu.addItem(fillLightItem)
+        let ringLightItem = NSMenuItem()
+        ringLightItem.view = ringLightRow
+        ringLightRow.onToggle = { [weak self] on in self?.setRingLight(on) }
+        menu.addItem(ringLightItem)
         warmthItem.view = warmthRow
-        warmthRow.onChange = { [weak self] value in self?.adjustFillLight { $0.warmth = value } }
+        warmthRow.onChange = { [weak self] value in self?.adjustRingLight { $0.warmth = value } }
         menu.addItem(warmthItem)
         brightnessItem.view = brightnessRow
-        brightnessRow.onChange = { [weak self] value in self?.adjustFillLight { $0.brightness = value } }
+        brightnessRow.onChange = { [weak self] value in self?.adjustRingLight { $0.brightness = value } }
         menu.addItem(brightnessItem)
         menu.addItem(action(pinItem, #selector(togglePin)))
         menu.addItem(action(guideLinesItem, #selector(toggleGuideLines)))
@@ -95,8 +95,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         pinItem.state = controller.isPinned ? .on : .off
         pinItem.isEnabled = controller.isEnabled
         guideLinesItem.state = controller.guideLines.isOn ? .on : .off
-        let light = controller.fillLight
-        fillLightRow.isOn = light.isOn
+        let light = controller.ringLight
+        ringLightRow.isOn = light.isOn
         updateSliders()
         warmthRow.value = light.warmth
         brightnessRow.value = light.brightness
@@ -130,28 +130,28 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     /// Turning the light on shows it with the camera until the menu closes, so the sliders
     /// can be set while you look. Turning it off puts both away.
-    private func setFillLight(_ on: Bool) {
-        controller.setFillLight(on)
+    private func setRingLight(_ on: Bool) {
+        controller.setRingLight(on)
         updateSliders()
         setPreviewing(on)
     }
 
-    /// The sliders only work while the fill light is on.
+    /// The sliders only work while the ring light is on.
     private func updateSliders() {
-        warmthRow.isEnabled = controller.fillLight.isOn
-        brightnessRow.isEnabled = controller.fillLight.isOn
+        warmthRow.isEnabled = controller.ringLight.isOn
+        brightnessRow.isEnabled = controller.ringLight.isOn
     }
 
-    /// Change a fill light setting, showing the light and the camera while you drag.
-    private func adjustFillLight(_ change: (FillLight) -> Void) {
-        change(controller.fillLight)
+    /// Change a ring light setting, showing the light and the camera while you drag.
+    private func adjustRingLight(_ change: (RingLight) -> Void) {
+        change(controller.ringLight)
         setPreviewing(true)
     }
 
     private func setPreviewing(_ on: Bool) {
         guard on != previewing else { return }
         previewing = on
-        controller.previewFillLight(on)
+        controller.previewRingLight(on)
     }
 
     @objc private func toggleOpenAtLogin() {

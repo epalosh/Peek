@@ -7,7 +7,7 @@ enum GuideScene {
     case hover       // hover the notch, the card opens; leave, it closes
     case move        // drag to move, drag a corner to resize
     case snapshot    // click the shutter: flash, thumbnail
-    case fillLight   // turn on Fill Light from the menu: the screen edge lights up
+    case ringLight   // turn on Ring Light from the menu: the screen edge lights up
     case guides      // the path from the notch to the card, kept and strayed from
 
     /// Seconds per loop; the welcome scene plays once and holds.
@@ -17,7 +17,7 @@ enum GuideScene {
         case .hover: return 4.4
         case .move: return 5.8
         case .snapshot: return 4.6
-        case .fillLight: return 6.2
+        case .ringLight: return 6.2
         case .guides: return 5.0
         }
     }
@@ -107,15 +107,15 @@ enum GuideScene {
             p.guide = max(0, 1 - arrived - strayed)
             p.hover = (1.3..<1.95).contains(t) ? 1 : 0
 
-        case .fillLight:
-            let row = GuideLayout.fillLightRow
+        case .ringLight:
+            let row = GuideLayout.ringLightRow
             p.cursor = track(t, [(0, CGPoint(x: 250, y: 120)), (0.8, CGPoint(x: peekIcon.x + 1, y: peekIcon.y - 1)),
                                  (1.1, CGPoint(x: peekIcon.x + 1, y: peekIcon.y - 1)), (1.7, row), (2.4, row),
                                  (3.2, CGPoint(x: 330, y: 90))])
             p.pressed = (0.95..<1.08).contains(t) || (1.9..<2.03).contains(t)
             p.menu = ramp(t, 1.0, 1.15) * (1 - ramp(t, 2.1, 2.25))
             p.fillHighlighted = (1.55..<2.2).contains(t)
-            p.fillChecked = t >= 1.96
+            p.ringChecked = t >= 1.96
             let lit = ramp(t, 2.2, 2.7) * (1 - ramp(t, 5.2, 5.6))
             p.neon = lit
             p.cardAlpha = ramp(t, 2.25, 2.5) * (1 - ramp(t, 5.2, 5.5))
@@ -139,7 +139,7 @@ struct GuidePose {
     var thumbnail: CGFloat = 0       // 0 off to the right, 1 in place
     var menu: CGFloat = 0
     var fillHighlighted = false
-    var fillChecked = false
+    var ringChecked = false
     var neon: CGFloat = 0
     var guide: CGFloat = 0           // the guide lines showing
     var guideApex = CGPoint.zero     // where the cursor left the notch
@@ -169,9 +169,9 @@ enum GuideLayout {
         return CGRect(x: peekIcon.x - size.width + 18, y: notchBottom - 2 - size.height,
                       width: size.width, height: size.height)
     }
-    /// Distance from the menu's top to the top of the Fill Light row (rows are 10 tall).
+    /// Distance from the menu's top to the top of the Ring Light row (rows are 10 tall).
     static let fillRowTop: CGFloat = 60.5
-    static var fillLightRow: CGPoint {
+    static var ringLightRow: CGPoint {
         CGPoint(x: peekIcon.x - 14, y: menuFrame.maxY - fillRowTop - 5)
     }
 }

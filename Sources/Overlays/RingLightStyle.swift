@@ -1,8 +1,8 @@
 import AppKit
 
-/// How the fill light looks: the tube's size and glow, its color, and the soft spot around the cursor.
+/// How the ring light looks: the tube's size and glow, its color, and the soft spot around the cursor.
 /// Shared with the tutorial, which draws a small copy of the light.
-enum FillLightStyle {
+enum RingLightStyle {
     /// The tube's size and glow for a brightness from 0 to 1.
     struct Geometry {
         let gap: CGFloat = 14     // between the screen edge and the tube

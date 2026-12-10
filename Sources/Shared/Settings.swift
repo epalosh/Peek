@@ -21,21 +21,21 @@ enum Settings {
         set { store.set(newValue, forKey: "showAimGuides") }
     }
 
-    static var fillLightOn: Bool {
-        get { value("fillLight.enabled", default: false) }
-        set { store.set(newValue, forKey: "fillLight.enabled") }
+    static var ringLightOn: Bool {
+        get { value("ringLight.enabled", default: false) }
+        set { store.set(newValue, forKey: "ringLight.enabled") }
     }
 
     /// 0 is cool daylight, 0.5 neutral white, 1 warm candlelight.
-    static var fillLightWarmth: Double {
-        get { value("fillLight.warmth", default: 0.55) }
-        set { store.set(newValue, forKey: "fillLight.warmth") }
+    static var ringLightWarmth: Double {
+        get { value("ringLight.warmth", default: 0.55) }
+        set { store.set(newValue, forKey: "ringLight.warmth") }
     }
 
     /// 0 is a slim, softer tube; 1 is a thick tube with a wide glow.
-    static var fillLightBrightness: Double {
-        get { value("fillLight.brightness", default: 0.8) }
-        set { store.set(newValue, forKey: "fillLight.brightness") }
+    static var ringLightBrightness: Double {
+        get { value("ringLight.brightness", default: 0.8) }
+        set { store.set(newValue, forKey: "ringLight.brightness") }
     }
 
     /// How many times the card has opened, ever.

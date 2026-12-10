@@ -32,8 +32,8 @@ final class GuideIllustration: NSView {
     private var menuTexts: [CATextLayer] = []
     private let menuSwitch = CAShapeLayer()
     private let menuSeparator = CALayer()
-    private let fillCheck = CATextLayer()
-    private let fillText = CATextLayer()
+    private let ringCheck = CATextLayer()
+    private let ringText = CATextLayer()
 
     private let guideShape = CAShapeLayer()
     private let guideTip = CAShapeLayer()
@@ -107,8 +107,8 @@ final class GuideIllustration: NSView {
         menuLayer.opacity = Float(p.menu)
         menuLayer.transform = CATransform3DMakeTranslation(0, (1 - p.menu) * 3, 0)
         menuHighlight.opacity = p.fillHighlighted ? 1 : 0
-        fillCheck.opacity = p.fillChecked ? 1 : 0
-        fillText.foregroundColor = p.fillHighlighted ? NSColor.white.cgColor : menuTextColor
+        ringCheck.opacity = p.ringChecked ? 1 : 0
+        ringText.foregroundColor = p.fillHighlighted ? NSColor.white.cgColor : menuTextColor
 
         // Guide lines: the same shape Peek draws on screen.
         if p.guide > 0 {
@@ -122,7 +122,7 @@ final class GuideIllustration: NSView {
         guideShape.opacity = Float(p.guide * p.cardAlpha)
         guideTip.opacity = guideShape.opacity
 
-        // Fill light
+        // Ring light
         neon.opacity = Float(p.neon)
 
         // Cursor
@@ -160,12 +160,12 @@ final class GuideIllustration: NSView {
         shutterDisc.opacity = Float(p.hover)
     }
 
-    /// The fill light's color in the drawings.
-    private static let lightColor = FillLightStyle.color(warmth: 0.8)
+    /// The ring light's color in the drawings.
+    private static let lightColor = RingLightStyle.color(warmth: 0.8)
 
     private func build() {
         buildLaptop()
-        buildFillLight()
+        buildRingLight()
         buildGuideLines()
         buildCard()
         buildThumbnail()
@@ -212,15 +212,15 @@ final class GuideIllustration: NSView {
         for l in [groundShadow, base, lip, bezel, screen] as [CALayer] { root.addSublayer(l) }
     }
 
-    /// The fill light: a glowing line just inside the screen's edge.
-    private func buildFillLight() {
+    /// The ring light: a glowing line just inside the screen's edge.
+    private func buildRingLight() {
         neon.path = CGPath(roundedRect: screen.bounds.insetBy(dx: 5.5, dy: 5.5), cornerWidth: 8, cornerHeight: 8, transform: nil)
         neon.fillColor = nil
         neon.lineWidth = 4.5
         neon.shadowOffset = .zero
         neon.shadowRadius = 9
         neon.shadowOpacity = 1
-        neon.strokeColor = FillLightStyle.color(warmth: 0.68)
+        neon.strokeColor = RingLightStyle.color(warmth: 0.68)
         neon.shadowColor = Self.lightColor
         neon.opacity = 0
         screen.addSublayer(neon)
@@ -401,19 +401,19 @@ final class GuideIllustration: NSView {
         let section = text("Settings", x: 7, top: 30.5, size: 5.5, bold: true)
         section.opacity = 0.55
         menuTexts += [section, text("Pin", x: 14, top: 40.5), text("Show Guide Lines", x: 14, top: 50.5)]
-        fillText.string = "Fill Light"
-        fillText.font = NSFont.systemFont(ofSize: 6.5)
-        fillText.fontSize = 6.5
-        fillText.contentsScale = 2
-        fillText.frame = CGRect(x: 14, y: height - GuideLayout.fillRowTop - 10, width: width - 18, height: 10)
-        menuLayer.addSublayer(fillText)
-        fillCheck.string = "✓"
-        fillCheck.font = NSFont.systemFont(ofSize: 6.5, weight: .semibold)
-        fillCheck.fontSize = 6.5
-        fillCheck.contentsScale = 2
-        fillCheck.frame = CGRect(x: 6, y: height - GuideLayout.fillRowTop - 10, width: 8, height: 10)
-        fillCheck.opacity = 0
-        menuLayer.addSublayer(fillCheck)
+        ringText.string = "Ring Light"
+        ringText.font = NSFont.systemFont(ofSize: 6.5)
+        ringText.fontSize = 6.5
+        ringText.contentsScale = 2
+        ringText.frame = CGRect(x: 14, y: height - GuideLayout.fillRowTop - 10, width: width - 18, height: 10)
+        menuLayer.addSublayer(ringText)
+        ringCheck.string = "✓"
+        ringCheck.font = NSFont.systemFont(ofSize: 6.5, weight: .semibold)
+        ringCheck.fontSize = 6.5
+        ringCheck.contentsScale = 2
+        ringCheck.frame = CGRect(x: 6, y: height - GuideLayout.fillRowTop - 10, width: 8, height: 10)
+        ringCheck.opacity = 0
+        menuLayer.addSublayer(ringCheck)
     }
 
     // MARK: Light and dark
@@ -448,8 +448,8 @@ final class GuideIllustration: NSView {
         menuLayer.borderColor = dark ? rgb(1, 1, 1, 0.12) : rgb(0, 0, 0, 0.1)
         menuTextColor = dark ? rgb(1, 1, 1, 0.9) : rgb(0, 0, 0, 0.85)
         for t in menuTexts { t.foregroundColor = menuTextColor }
-        fillText.foregroundColor = menuTextColor
-        fillCheck.foregroundColor = menuTextColor
+        ringText.foregroundColor = menuTextColor
+        ringCheck.foregroundColor = menuTextColor
         menuSeparator.backgroundColor = dark ? rgb(1, 1, 1, 0.15) : rgb(0, 0, 0, 0.12)
         menuSwitch.fillColor = NSColor.controlAccentColor.cgColor
         menuHighlight.backgroundColor = NSColor.controlAccentColor.cgColor
