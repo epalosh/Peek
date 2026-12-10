@@ -6,13 +6,13 @@ Sometimes I just want to check myself out. Make sure I don't look too crazy. The
 
 ## UX
 
-There's a commonly used UX trick to mask cursor movement towards a new menu using a triangle. In this case, we use the triangle method to determine the user's intent twords adjusting their peek window. This way, leaving the notch doesn't close the card right away. As long as the user's pointer keeps heading toward it, the card stays open.
+There's a commonly used UX trick to mask cursor movement towards a new menu using a triangle. In this case, I use the triangle method to determine the user's intent twords adjusting their peek window. This way, leaving the notch doesn't close the card right away. As long as the user's pointer keeps heading toward it, the card stays open.
 
 <img src="AppStore/Screenshots/guides.gif" width="640" alt="The card stays open while the pointer heads for it, and closes when it strays">
 
 ### See through the Ring Light
 
-The Ring Light covers the edges of your screen. However, the pointer gets masked so you can see below it.
+The Ring Light covers the edges of your screen. To see below it, the area around the cursor gets masked.
 
 <img src="AppStore/Screenshots/ring-light.gif" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
 
