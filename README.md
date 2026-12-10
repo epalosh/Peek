@@ -1,6 +1,8 @@
 # Peek: Notch Mirror
 
-Sometimes I just want to check myself out real quick and make sure I don't look too crazy.
+Built this for myself - sometimes I just want to check myself out real quick and make sure I don't look too crazy.
+
+There are many little apps out there that do this. However, UX is an opinion. This is my opinion as to how an app like this should work. 
 
 ![Hovering the notch opens Peek; moving away closes it](AppStore/Screenshots/hover.gif)
 
