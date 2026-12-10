@@ -108,17 +108,20 @@ enum GuideScene {
             p.hover = (1.3..<1.95).contains(t) ? 1 : 0
 
         case .ringLight:
-            let row = GuideLayout.ringLightRow
+            // Open the menu, flip the Ring Light switch: the menu stays open while the light and
+            // the camera show. Click away and the menu closes, and the preview with it.
+            let toggle = GuideLayout.ringSwitch
+            let desktop = CGPoint(x: 120, y: 40)
             p.cursor = track(t, [(0, CGPoint(x: 250, y: 120)), (0.8, CGPoint(x: peekIcon.x + 1, y: peekIcon.y - 1)),
-                                 (1.1, CGPoint(x: peekIcon.x + 1, y: peekIcon.y - 1)), (1.7, row), (2.4, row),
-                                 (3.2, CGPoint(x: 330, y: 90))])
-            p.pressed = (0.95..<1.08).contains(t) || (1.9..<2.03).contains(t)
-            p.menu = ramp(t, 1.0, 1.15) * (1 - ramp(t, 2.1, 2.25))
-            p.fillHighlighted = (1.55..<2.2).contains(t)
-            p.ringChecked = t >= 1.96
-            let lit = ramp(t, 2.2, 2.7) * (1 - ramp(t, 5.2, 5.6))
-            p.neon = lit
-            p.cardAlpha = ramp(t, 2.25, 2.5) * (1 - ramp(t, 5.2, 5.5))
+                                 (1.1, CGPoint(x: peekIcon.x + 1, y: peekIcon.y - 1)), (1.7, toggle), (2.6, toggle),
+                                 (3.4, desktop), (4.4, desktop), (5.0, CGPoint(x: 250, y: 120))])
+            p.pressed = (0.95..<1.08).contains(t) || (1.9..<2.03).contains(t) || (3.9..<4.03).contains(t)
+            p.menu = ramp(t, 1.0, 1.15) * (1 - ramp(t, 4.0, 4.15))
+            p.ringOn = ramp(t, 1.96, 2.12)
+            p.card = GuideLayout.ringLightCard
+            let preview = ramp(t, 2.1, 2.45) * (1 - ramp(t, 4.05, 4.4))
+            p.neon = preview
+            p.cardAlpha = preview
         }
         return p
     }
@@ -138,8 +141,7 @@ struct GuidePose {
     var flash: CGFloat = 0
     var thumbnail: CGFloat = 0       // 0 off to the right, 1 in place
     var menu: CGFloat = 0
-    var fillHighlighted = false
-    var ringChecked = false
+    var ringOn: CGFloat = 0          // the Ring Light switch in the menu, 0 off to 1 on
     var neon: CGFloat = 0
     var guide: CGFloat = 0           // the guide lines showing
     var guideApex = CGPoint.zero     // where the cursor left the notch
@@ -163,17 +165,20 @@ enum GuideLayout {
     }
     static let peekIcon = CGPoint(x: 296, y: display.height - menuBarHeight / 2)
 
-    /// Peek's menu, dropped down from its icon.
+    /// Peek's menu, dropped down from its icon. Rows are 10 tall; see `GuideIllustration.buildMenu`.
     static var menuFrame: CGRect {
-        let size = CGSize(width: 96, height: 75)
+        let size = CGSize(width: 100, height: 150)
         return CGRect(x: peekIcon.x - size.width + 18, y: notchBottom - 2 - size.height,
                       width: size.width, height: size.height)
     }
-    /// Distance from the menu's top to the top of the Ring Light row (rows are 10 tall).
-    static let fillRowTop: CGFloat = 60.5
-    static var ringLightRow: CGPoint {
-        CGPoint(x: peekIcon.x - 14, y: menuFrame.maxY - fillRowTop - 5)
+    /// Distance from the menu's top to the top of the Ring Light row.
+    static let ringRowTop: CGFloat = 50.5
+    /// The Ring Light switch, at the row's right end.
+    static var ringSwitch: CGPoint {
+        CGPoint(x: menuFrame.maxX - 13, y: menuFrame.maxY - ringRowTop - 5)
     }
+    /// Where the card is in the Ring Light scene: to the left, clear of the menu.
+    static var ringLightCard: CGRect { homeCard.offsetBy(dx: -60, dy: 0) }
 }
 
 // MARK: - Timing

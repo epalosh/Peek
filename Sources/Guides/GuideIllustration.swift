@@ -28,12 +28,14 @@ final class GuideIllustration: NSView {
     private let thumbnailPhoto = CALayer()
 
     private let menuLayer = CALayer()
-    private let menuHighlight = CALayer()
-    private var menuTexts: [CATextLayer] = []
-    private let menuSwitch = CAShapeLayer()
-    private let menuSeparator = CALayer()
-    private let ringCheck = CATextLayer()
-    private let ringText = CATextLayer()
+    private var menuTexts: [CATextLayer] = []    // drawn in the menu's text color
+    private var menuSeparators: [CALayer] = []
+    private let peekSwitch = CAShapeLayer()      // Enable Peek, on
+    private let ringSwitchOff = CAShapeLayer()   // Ring Light's switch track, off...
+    private let ringSwitchOn = CAShapeLayer()    // ...and on, faded in over it
+    private let ringKnob = CAShapeLayer()
+    private let sliders = CALayer()              // Warmth and Brightness, dimmed while Ring Light is off
+    private var sliderTracks: [CALayer] = []
 
     private let guideShape = CAShapeLayer()
     private let guideTip = CAShapeLayer()
@@ -106,9 +108,9 @@ final class GuideIllustration: NSView {
         // Menu
         menuLayer.opacity = Float(p.menu)
         menuLayer.transform = CATransform3DMakeTranslation(0, (1 - p.menu) * 3, 0)
-        menuHighlight.opacity = p.fillHighlighted ? 1 : 0
-        ringCheck.opacity = p.ringChecked ? 1 : 0
-        ringText.foregroundColor = p.fillHighlighted ? NSColor.white.cgColor : menuTextColor
+        ringSwitchOn.opacity = Float(p.ringOn)
+        ringKnob.transform = CATransform3DMakeTranslation(p.ringOn * Self.switchTravel, 0, 0)
+        sliders.opacity = Float(0.4 + 0.6 * p.ringOn)
 
         // Guide lines: the same shape Peek draws on screen.
         if p.guide > 0 {
@@ -362,6 +364,10 @@ final class GuideIllustration: NSView {
         screen.addSublayer(arrow)
     }
 
+    /// How far a menu switch's knob slides from off to on.
+    private static let switchTravel: CGFloat = 5
+
+    /// Peek's menu as it really is, scaled down. Rows are 10 tall; `top` is from the menu's top.
     private func buildMenu() {
         menuLayer.frame = GuideLayout.menuFrame
         let width = menuLayer.frame.width, height = menuLayer.frame.height
@@ -372,48 +378,92 @@ final class GuideIllustration: NSView {
         menuLayer.shadowOffset = CGSize(width: 0, height: -2)
         menuLayer.borderWidth = 0.5
         menuLayer.opacity = 0
+        sliders.frame = menuLayer.bounds
+        let indent: CGFloat = 11
 
-        func text(_ string: String, x: CGFloat, top rowTop: CGFloat, size: CGFloat = 6.5, bold: Bool = false) -> CATextLayer {
+        @discardableResult
+        func text(_ string: String, x: CGFloat = indent, top: CGFloat, size: CGFloat = 6.5, bold: Bool = false,
+                  dim: Float = 1, right: Bool = false, in parent: CALayer? = nil) -> CATextLayer {
             let t = CATextLayer()
             t.string = string
             t.font = NSFont.systemFont(ofSize: size, weight: bold ? .semibold : .regular)
             t.fontSize = size
             t.contentsScale = 2
-            t.frame = CGRect(x: x, y: height - rowTop - 10, width: width - x - 4, height: 10)
-            menuLayer.addSublayer(t)
+            t.opacity = dim
+            t.alignmentMode = right ? .right : .left
+            t.frame = CGRect(x: x, y: height - top - 10 - (6.5 - size) / 2, width: width - x - 7, height: 10)
+            (parent ?? menuLayer).addSublayer(t)
+            menuTexts.append(t)
             return t
         }
-        // Rows from the top: header, Tutorial, separator, section title, then three settings.
-        menuHighlight.frame = CGRect(x: 3, y: height - GuideLayout.fillRowTop - 10, width: width - 6, height: 10)
-        menuHighlight.cornerRadius = 2.5
-        menuHighlight.backgroundColor = NSColor.controlAccentColor.cgColor
-        menuLayer.addSublayer(menuHighlight)
-        menuTexts = [text("Enable Peek", x: 7, top: 4, bold: true), text("Tutorial", x: 7, top: 16)]
-        let pill = CGRect(x: width - 21, y: height - 12.5, width: 14, height: 8)
-        menuSwitch.path = CGPath(roundedRect: pill, cornerWidth: 4, cornerHeight: 4, transform: nil)
-        let knob = CAShapeLayer()
-        knob.path = CGPath(ellipseIn: CGRect(x: pill.maxX - 7.4, y: pill.minY + 0.6, width: 6.8, height: 6.8), transform: nil)
-        knob.fillColor = NSColor.white.cgColor
-        menuLayer.addSublayer(menuSwitch)
-        menuLayer.addSublayer(knob)
-        menuSeparator.frame = CGRect(x: 7, y: height - 29, width: width - 14, height: 0.5)
-        menuLayer.addSublayer(menuSeparator)
-        let section = text("Settings", x: 7, top: 30.5, size: 5.5, bold: true)
-        section.opacity = 0.55
-        menuTexts += [section, text("Pin", x: 14, top: 40.5), text("Show Guide Lines", x: 14, top: 50.5)]
-        ringText.string = "Ring Light"
-        ringText.font = NSFont.systemFont(ofSize: 6.5)
-        ringText.fontSize = 6.5
-        ringText.contentsScale = 2
-        ringText.frame = CGRect(x: 14, y: height - GuideLayout.fillRowTop - 10, width: width - 18, height: 10)
-        menuLayer.addSublayer(ringText)
-        ringCheck.string = "✓"
-        ringCheck.font = NSFont.systemFont(ofSize: 6.5, weight: .semibold)
-        ringCheck.fontSize = 6.5
-        ringCheck.contentsScale = 2
-        ringCheck.frame = CGRect(x: 6, y: height - GuideLayout.fillRowTop - 10, width: 8, height: 10)
-        ringCheck.opacity = 0
-        menuLayer.addSublayer(ringCheck)
+        func separator(top: CGFloat) {
+            let line = CALayer()
+            line.frame = CGRect(x: 7, y: height - top, width: width - 14, height: 0.5)
+            menuLayer.addSublayer(line)
+            menuSeparators.append(line)
+        }
+        /// A switch at the right end of a row. Returns the knob's frame when off.
+        func switchTrack(_ layer: CAShapeLayer, top: CGFloat, size: CGSize) -> CGRect {
+            let pill = CGRect(x: width - 7 - size.width, y: height - top - 5 - size.height / 2,
+                              width: size.width, height: size.height)
+            layer.path = CGPath(roundedRect: pill, cornerWidth: size.height / 2, cornerHeight: size.height / 2, transform: nil)
+            menuLayer.addSublayer(layer)
+            let side = size.height - 1.2
+            return CGRect(x: pill.minX + 0.6, y: pill.minY + 0.6, width: side, height: side)
+        }
+        func knob(_ layer: CAShapeLayer, in frame: CGRect) {
+            layer.path = CGPath(ellipseIn: frame, transform: nil)
+            layer.fillColor = NSColor.white.cgColor
+            layer.shadowColor = NSColor.black.cgColor
+            layer.shadowOpacity = 0.25
+            layer.shadowRadius = 0.5
+            layer.shadowOffset = CGSize(width: 0, height: -0.3)
+            menuLayer.addSublayer(layer)
+        }
+        func slider(_ label: String, top: CGFloat, value: CGFloat) {
+            text(label, top: top, size: 5.5, dim: 0.6, in: sliders)
+            let track = CALayer()
+            let x0: CGFloat = 44, x1 = width - 8, y = height - top - 5
+            track.frame = CGRect(x: x0, y: y - 0.75, width: x1 - x0, height: 1.5)
+            track.cornerRadius = 0.75
+            sliders.addSublayer(track)
+            sliderTracks.append(track)
+            let dot = CAShapeLayer()
+            let cx = x0 + (x1 - x0) * value
+            dot.path = CGPath(ellipseIn: CGRect(x: cx - 2.6, y: y - 2.6, width: 5.2, height: 5.2), transform: nil)
+            dot.fillColor = NSColor.white.cgColor
+            dot.shadowColor = NSColor.black.cgColor
+            dot.shadowOpacity = 0.3
+            dot.shadowRadius = 0.5
+            dot.shadowOffset = .zero
+            sliders.addSublayer(dot)
+        }
+
+        text("Enable Peek", x: 7, top: 4, bold: true)
+        let peekKnob = switchTrack(peekSwitch, top: 4, size: CGSize(width: 14, height: 8))
+        knob(CAShapeLayer(), in: peekKnob.offsetBy(dx: 6, dy: 0))
+        text("Tutorial", top: 16)
+        text("Show Snapshots Folder", top: 26)
+        separator(top: 38)
+
+        text("Settings", top: 40.5, size: 5.5, bold: true, dim: 0.55)
+        text("Ring Light", top: GuideLayout.ringRowTop)
+        let ringKnobFrame = switchTrack(ringSwitchOff, top: GuideLayout.ringRowTop, size: CGSize(width: 12, height: 7))
+        _ = switchTrack(ringSwitchOn, top: GuideLayout.ringRowTop, size: CGSize(width: 12, height: 7))
+        knob(ringKnob, in: ringKnobFrame)
+        slider("Warmth", top: 60.5, value: 0.55)
+        slider("Brightness", top: 70.5, value: 0.8)
+        menuLayer.addSublayer(sliders)
+        text("Pin", top: 80.5)
+        text("Show Guide Lines", top: 90.5)
+        text("Open at Login", top: 100.5)
+        text("Reset Card Position", top: 110.5)
+        separator(top: 122)
+
+        text("Lifetime peeks: 1,284", top: 124.5, dim: 0.45)
+        separator(top: 136)
+        text("Quit", top: 138.5)
+        text("⌘Q", top: 138.5, dim: 0.5, right: true)
     }
 
     // MARK: Light and dark
@@ -448,11 +498,11 @@ final class GuideIllustration: NSView {
         menuLayer.borderColor = dark ? rgb(1, 1, 1, 0.12) : rgb(0, 0, 0, 0.1)
         menuTextColor = dark ? rgb(1, 1, 1, 0.9) : rgb(0, 0, 0, 0.85)
         for t in menuTexts { t.foregroundColor = menuTextColor }
-        ringText.foregroundColor = menuTextColor
-        ringCheck.foregroundColor = menuTextColor
-        menuSeparator.backgroundColor = dark ? rgb(1, 1, 1, 0.15) : rgb(0, 0, 0, 0.12)
-        menuSwitch.fillColor = NSColor.controlAccentColor.cgColor
-        menuHighlight.backgroundColor = NSColor.controlAccentColor.cgColor
+        for line in menuSeparators { line.backgroundColor = dark ? rgb(1, 1, 1, 0.15) : rgb(0, 0, 0, 0.12) }
+        for track in sliderTracks { track.backgroundColor = dark ? rgb(1, 1, 1, 0.2) : rgb(0, 0, 0, 0.12) }
+        peekSwitch.fillColor = NSColor.controlAccentColor.cgColor
+        ringSwitchOn.fillColor = NSColor.controlAccentColor.cgColor
+        ringSwitchOff.fillColor = dark ? rgb(1, 1, 1, 0.16) : rgb(0, 0, 0, 0.1)
         CATransaction.commit()
     }
 }
