@@ -1,4 +1,4 @@
-# Peek: Notch Mirror
+# Peek
 
 Built this for myself - sometimes I just want to check myself out real quick and make sure I don't look too crazy.
 
