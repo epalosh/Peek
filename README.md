@@ -2,7 +2,7 @@
 
 **A mirror behind your MacBook's notch.** Hover over the notch and your camera appears in a small card. Move away and it's gone. It's the quickest way to check yourself before a call.
 
-![Peek opening under the notch](AppStore/Screenshots/1-mirror.png)
+![Hovering the notch opens Peek; moving away closes it](AppStore/Screenshots/hover.gif)
 
 ## How it works
 
@@ -29,7 +29,7 @@ Requires macOS 13 or later and Xcode.
 
 This builds a sandboxed copy signed for your own Mac and opens it. You can also open `Peek.xcodeproj` in Xcode and click Run, after choosing your own team under Signing & Capabilities.
 
-The code is in `Sources`, one folder per part of the app. `AppStore/Tools` renders the icon and screenshots, and `docs` is the website.
+The code is in `Sources`, one folder per part of the app. `AppStore/Tools` renders the icon, screenshots and the GIF above, and `docs` is the website.
 
 ## License
 
