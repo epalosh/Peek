@@ -5,11 +5,14 @@ import AppKit
 /// All of them are left out of screen sharing and screenshots.
 final class OverlayPanel: NSPanel {
     private var animationGeneration = 0
+    private var spaceObserver: NSObjectProtocol?
+    /// On every desktop, over full-screen apps too, and left alone by Mission Control and ⌘`.
+    private static let everywhere: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
 
     init(level: NSWindow.Level, ignoresMouse: Bool = false) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         self.level = level
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        collectionBehavior = Self.everywhere
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
@@ -18,6 +21,27 @@ final class OverlayPanel: NSPanel {
         animationBehavior = .none
         ignoresMouseEvents = ignoresMouse
         sharingType = .none
+        // A window that shows on every desktop still belongs to the one it was shown on, and a
+        // three-finger swipe can leave it behind there. Showing it again after each switch brings it along.
+        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self, self.isVisible else { return }
+            self.orderOut(nil)
+            self.showOnActiveSpace()
+        }
+    }
+
+    deinit {
+        if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
+    }
+
+    /// Bring the window up on the desktop you're looking at. For that one moment it moves to the
+    /// active desktop rather than the one it was last on; then it goes back to showing on all of them.
+    func showOnActiveSpace() {
+        collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        orderFrontRegardless()
+        collectionBehavior = Self.everywhere
     }
 
     override var canBecomeKey: Bool { false }

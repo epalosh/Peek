@@ -244,7 +244,7 @@ final class PeekController {
         // transparency animate, both of which macOS composites without redrawing.
         panel.setFrame(CardPlacement.frame(on: screen), display: true)
         panel.alphaValue = 0
-        panel.orderFrontRegardless()
+        panel.showOnActiveSpace()
         mirror.popIn(duration: 0.24)
         panel.fade(to: 1, duration: 0.16)
         if ringLight.isOn { ringLight.show(on: screen) }

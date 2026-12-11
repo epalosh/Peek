@@ -70,7 +70,7 @@ final class RingLight {
         if let view = panel.contentView { cursorTicker.start(in: view) }
         if !panel.isVisible {
             panel.alphaValue = 0
-            panel.orderFrontRegardless()
+            panel.showOnActiveSpace()
         }
         panel.fade(to: 1, duration: 0.25)
     }

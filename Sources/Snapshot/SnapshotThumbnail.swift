@@ -40,7 +40,7 @@ final class SnapshotThumbnail: NSView, NSDraggingSource {
         panel.contentView = self
         // Slide in from the right edge.
         panel.setFrame(frame.offsetBy(dx: width + 40, dy: 0), display: false)
-        panel.orderFrontRegardless()
+        panel.showOnActiveSpace()
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.3
             context.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)

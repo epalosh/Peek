@@ -44,7 +44,7 @@ final class GuideLinesOverlay {
         shape.path = path
         tip.position = CGPoint(x: apex.x - origin.x, y: apex.y - origin.y)
         CATransaction.commit()
-        if !panel.isVisible { panel.orderFrontRegardless() }
+        if !panel.isVisible { panel.showOnActiveSpace() }
     }
 
     func hide() {
