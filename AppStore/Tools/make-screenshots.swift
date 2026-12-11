@@ -12,7 +12,7 @@ enum MakeScreenshots {
         ("2-hover", "Hover the notch. See yourself.", .hover, 2.2),
         ("3-move", "Drag it anywhere. Resize from the corners.", .move, 3.3),
         ("4-snapshot", "Snap a photo with one click, or ⌘⇧6.", .snapshot, 1.6),
-        ("5-ring-light", "Light your face with Ring Light.", .ringLight, 3.6),
+        ("5-ring-light", "Light your face with a ring light.", .ringLight, 3.6),
         ("6-guide", "Head for the card and it waits for you.", .guides, 0.8),
     ]
 
