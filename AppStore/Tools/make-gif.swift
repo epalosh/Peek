@@ -1,226 +1,119 @@
 import AppKit
 
-/// Renders the README's animated GIFs: two tutorial pages, and a close-up of the Ring Light
-/// fading around the pointer. Needs ffmpeg (`brew install ffmpeg`), which picks a palette for each
-/// GIF and dithers, so soft glows don't band. From the project folder:
-///   swiftc -parse-as-library $(ls Sources/**/*.swift | grep -v App/main.swift) AppStore/Tools/make-gif.swift \
-///     -o /tmp/make-gif && /tmp/make-gif
+/// Renders the README's animated GIFs at 1920 × 1080: Peek's real interface from `Scene` on the
+/// drawn MacBook, on a black stage like the App Store screenshots. Needs ffmpeg (`brew install
+/// ffmpeg`), which picks a palette for each GIF and dithers, so soft glows don't band.
+/// From the project folder:
+///   swiftc -parse-as-library $(ls Sources/**/*.swift | grep -v App/main.swift) AppStore/Tools/Scene.swift \
+///     AppStore/Tools/make-gif.swift -o /tmp/make-gif && /tmp/make-gif
 @main
 enum MakeGIF {
-    static let pages: [(scene: GuideScene, file: String)] = [(.hover, "hover"), (.guides, "guides")]
-    static let pageScale: CGFloat = 1.6
-    static let frameDelay = 0.05  // 20 frames a second
+    static let pixels = CGSize(width: 1920, height: 1080)
+    static let frameDelay = 0.05            // 20 frames a second
+    /// Where the laptop's screen sits in the frame; the rest of the laptop goes around it.
+    static let screen: CGRect = {
+        let w: CGFloat = 1400, h = w * Scene.screen.height / Scene.screen.width
+        return CGRect(x: (1920 - w) / 2, y: 1080 - 46 - w * 0.016 - h, width: w, height: h)
+    }()
 
     static func main() {
         _ = NSApplication.shared
-        GuideIllustration.portrait = NSImage(contentsOfFile: "Resources/Assets.xcassets/Portrait.imageset/portrait.jpg")
-        let picture = GuideIllustration()
-        picture.appearance = NSAppearance(named: .darkAqua)
-        picture.viewDidChangeEffectiveAppearance()
-        for (scene, file) in pages {
-            write(file, seconds: scene.length) { time in
-                picture.still(scene, at: time)
-                return render(picture)
-            }
-        }
-        let ringLight = RingLightCloseUp()
-        write("ring-light", seconds: RingLightCloseUp.length) { ringLight.frame(at: $0) }
+        write("hover", seconds: 4.6, scene: hover)
+        write("guides", seconds: 5.0, scene: guides)
+        write("ring-light", seconds: 5.0, scene: ringLight)
     }
 
-    /// Renders the frames as PNGs in a temporary folder, then has ffmpeg turn them into a GIF.
-    static func write(_ file: String, seconds: Double, frame: (Double) -> CGImage) {
+    // MARK: - Scenes
+
+    /// Hover the notch, the card opens; move onto it, the controls show; move away, it closes.
+    static func hover(_ t: Double) -> Scene {
+        let card = Scene.homeCard
+        let notch = CGPoint(x: Scene.notch.midX + 6, y: Scene.notch.midY)
+        let onCard = CGPoint(x: card.midX + 70, y: card.midY - 10)
+        let rest = CGPoint(x: 900, y: 560)
+        var s = Scene()
+        s.cursor = Motion.track(t, [(0, rest), (0.9, notch), (1.4, notch), (1.9, onCard), (2.6, onCard),
+                                    (3.3, CGPoint(x: 1130, y: 520)), (4.6, rest)])
+        s.cursorAlpha = Motion.ramp(t, 0, 0.25) * (1 - Motion.ramp(t, 4.3, 4.6))
+        let open = Motion.ramp(t, 1.0, 1.25), shut = Motion.ramp(t, 2.95, 3.1)
+        s.card = card
+        s.cardAlpha = open * (1 - shut)
+        s.cardScale = shut > 0 ? 1 - 0.03 * shut : 0.94 + 0.06 * open
+        s.hover = Motion.ramp(t, 1.7, 1.9) * (1 - Motion.ramp(t, 2.85, 2.95))
+        return s
+    }
+
+    /// With guide lines on: leave the notch toward the card and it stays; leave it heading
+    /// elsewhere and it closes.
+    static func guides(_ t: Double) -> Scene {
+        let card = CGRect(x: 330, y: 470, width: 320, height: 200)
+        let exitA = CGPoint(x: Scene.notch.midX - 20, y: Scene.notch.minY + 12)
+        let exitB = CGPoint(x: Scene.notch.midX + 30, y: Scene.notch.minY + 12)
+        let inCard = CGPoint(x: card.midX + 40, y: card.midY)
+        var s = Scene()
+        s.cursor = Motion.track(t, [(0, exitA), (0.5, exitA), (1.3, inCard), (1.9, inCard), (2.5, exitB), (2.8, exitB),
+                                    (3.5, CGPoint(x: 1010, y: 700)), (4.4, exitA), (5.0, exitA)])
+        let shut = Motion.ramp(t, 3.15, 3.3), reopen = Motion.ramp(t, 4.45, 4.7)
+        s.card = card
+        s.cardAlpha = t < 4 ? 1 - shut : reopen
+        let apex = t < 1.6 ? exitA : t < 4 ? exitB : exitA
+        let alpha: CGFloat = t < 1.6 ? 1 - Motion.ramp(t, 1.2, 1.3)
+            : t < 4 ? Motion.ramp(t, 1.95, 2.05) * (1 - shut) : reopen
+        s.guide = (apex, alpha)
+        return s
+    }
+
+    /// The ring light around the corner; the pointer moves over the notification and icons
+    /// under it, and the light fades around it.
+    static func ringLight(_ t: Double) -> Scene {
+        var s = Scene()
+        s.desktopItems = true
+        s.ring = (0.25, 1)
+        s.cursor = Motion.track(t, [(0, CGPoint(x: 1080, y: 600)), (1.0, CGPoint(x: 1300, y: 905)),
+                                    (1.8, CGPoint(x: 1400, y: 900)), (2.6, CGPoint(x: 1452, y: 760)),
+                                    (3.3, CGPoint(x: 1456, y: 640)), (4.3, CGPoint(x: 1080, y: 600)),
+                                    (5.0, CGPoint(x: 1080, y: 600))])
+        return s
+    }
+
+    // MARK: - Output
+
+    /// Black, with a soft light falling from above.
+    static func stage(_ ctx: CGContext) {
+        ctx.setFillColor(CGColor(gray: 0, alpha: 1))
+        ctx.fill(CGRect(origin: .zero, size: pixels))
+        let light = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                               colors: [CGColor(gray: 1, alpha: 0.1), CGColor(gray: 1, alpha: 0)] as CFArray, locations: [0, 1])!
+        let top = CGPoint(x: pixels.width / 2, y: pixels.height + 200)
+        ctx.drawRadialGradient(light, startCenter: top, startRadius: 0, endCenter: top, endRadius: 1300, options: [])
+    }
+
+    /// Renders each frame to a PNG in a temporary folder, then has ffmpeg make the GIF.
+    static func write(_ file: String, seconds: Double, scene: (Double) -> Scene) {
         let frames = Int((seconds / frameDelay).rounded())
         let output = "AppStore/Screenshots/\(file).gif"
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("peek-gif-\(file)")
         try? FileManager.default.removeItem(at: folder)
         try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for i in 0..<frames {
-            let png = NSBitmapImageRep(cgImage: frame(Double(i) * frameDelay)).representation(using: .png, properties: [:])!
+            let ctx = CGContext(data: nil, width: Int(pixels.width), height: Int(pixels.height), bitsPerComponent: 8,
+                                bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+            stage(ctx)
+            let frame = scene(Double(i) * frameDelay)
+            Device.draw(ctx, screen: screen) { frame.draw(in: $0) }
+            let png = NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])!
             try! png.write(to: folder.appendingPathComponent(String(format: "%03d.png", i)))
         }
         let ffmpeg = Process()
         ffmpeg.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         ffmpeg.arguments = ["ffmpeg", "-loglevel", "error", "-y", "-framerate", "\(Int(1 / frameDelay))",
                             "-i", folder.appendingPathComponent("%03d.png").path,
-                            "-vf", "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a",
+                            "-vf", "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle",
                             "-loop", "0", output]
         try! ffmpeg.run()
         ffmpeg.waitUntilExit()
         try? FileManager.default.removeItem(at: folder)
         print("Wrote \(frames) frames to \(output).")
-    }
-
-    /// The drawn MacBook on the tutorial window's dark background.
-    static func render(_ picture: GuideIllustration) -> CGImage {
-        let size = CGSize(width: GuideLayout.size.width * pageScale, height: GuideLayout.size.height * pageScale)
-        let ctx = rgbContext(size)
-        ctx.setFillColor(CGColor(srgbRed: 0.14, green: 0.14, blue: 0.15, alpha: 1))
-        ctx.fill(CGRect(origin: .zero, size: size))
-        ctx.scaleBy(x: pageScale, y: pageScale)
-        picture.layer?.render(in: ctx)
-        return ctx.makeImage()!
-    }
-
-    static func rgbContext(_ size: CGSize, alpha: Bool = false) -> CGContext {
-        CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
-                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                  bitmapInfo: (alpha ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue)!
-    }
-}
-
-/// The top-right corner of a real-size screen with the Ring Light on, drawn with the light's own
-/// style code. The pointer moves over desktop icons that sit under the light, and the light
-/// fades away around it.
-struct RingLightCloseUp {
-    static let length = 5.0
-    /// The screen below the menu bar, in points, like a 14-inch MacBook Pro.
-    static let screen = CGSize(width: 1512, height: 949)
-    static let menuBarHeight: CGFloat = 33
-    /// The part of the screen in the GIF: its top-right corner, menu bar included.
-    static let crop = CGRect(x: 1512 - 760, y: 949 + 33 - 475, width: 760, height: 475)
-
-    let geometry = RingLightStyle.Geometry(width: CGFloat(0.25), screen: RingLightCloseUp.screen)
-    let color = RingLightStyle.color(warmth: 0.55)
-    let glowMask: CGImage
-    let holeMask: CGImage
-    let desktop: CGImage
-
-    init() {
-        // The app uses these as layer masks; drawing here clips to them, which needs them as gray images.
-        glowMask = Self.gray(RingLightStyle.glowMask(size: Self.screen, geometry: geometry, scale: 0.5)!)
-        holeMask = Self.gray(RingLightStyle.holeMask(size: CGSize(width: Self.screen.width * 2, height: Self.screen.height * 2))!)
-        desktop = Self.drawDesktop()
-    }
-
-    /// An alpha-only mask as a grayscale image with the same values, for `CGContext.clip(to:mask:)`.
-    static func gray(_ mask: CGImage) -> CGImage {
-        CGImage(width: mask.width, height: mask.height, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: mask.bytesPerRow,
-                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
-                provider: mask.dataProvider!, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
-    }
-
-    /// The pointer's path, in screen points (y up): onto the notification, down over the icons,
-    /// and back out.
-    static func pointer(at t: Double) -> CGPoint {
-        let keys: [(Double, CGPoint)] = [
-            (0, CGPoint(x: 1080, y: 600)), (1.0, CGPoint(x: 1300, y: 905)), (1.8, CGPoint(x: 1400, y: 900)),
-            (2.6, CGPoint(x: 1452, y: 760)), (3.3, CGPoint(x: 1456, y: 640)), (4.3, CGPoint(x: 1080, y: 600)),
-            (5.0, CGPoint(x: 1080, y: 600)),
-        ]
-        var i = 0
-        while i < keys.count - 2 && t > keys[i + 1].0 { i += 1 }
-        let (t0, a) = keys[i], (t1, b) = keys[i + 1]
-        let k = smoothstep(CGFloat(min(max((t - t0) / (t1 - t0), 0), 1)))
-        return CGPoint(x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k)
-    }
-
-    func frame(at t: Double) -> CGImage {
-        let crop = Self.crop
-        let ctx = MakeGIF.rgbContext(crop.size)
-        ctx.translateBy(x: -crop.minX, y: -crop.minY)
-        ctx.draw(desktop, in: CGRect(x: 0, y: 0, width: Self.screen.width, height: Self.screen.height + Self.menuBarHeight))
-
-        // The light, below the menu bar, faded around the pointer, as `RingLight` draws it.
-        let pointer = Self.pointer(at: t)
-        let bounds = CGRect(origin: .zero, size: Self.screen)
-        let hole = CGPoint(x: pointer.x + RingLightStyle.holeOffset.x, y: pointer.y + RingLightStyle.holeOffset.y)
-        ctx.saveGState()
-        ctx.clip(to: CGRect(x: hole.x - Self.screen.width, y: hole.y - Self.screen.height,
-                            width: Self.screen.width * 2, height: Self.screen.height * 2), mask: holeMask)
-        ctx.saveGState()
-        ctx.clip(to: bounds, mask: glowMask)
-        ctx.setFillColor(color)
-        ctx.fill(bounds)
-        ctx.restoreGState()
-        ctx.addPath(geometry.band(in: Self.screen))
-        ctx.setFillColor(RingLightStyle.hot(color))
-        ctx.fillPath(using: .evenOdd)
-        ctx.restoreGState()
-
-        // The pointer, its tip at `pointer`.
-        let arrow = NSCursor.arrow
-        let size = arrow.image.size, spot = arrow.hotSpot
-        let graphics = NSGraphicsContext(cgContext: ctx, flipped: false)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = graphics
-        arrow.image.draw(in: CGRect(x: pointer.x - spot.x, y: pointer.y - (size.height - spot.y),
-                                    width: size.width, height: size.height))
-        NSGraphicsContext.restoreGraphicsState()
-        return ctx.makeImage()!
-    }
-
-    /// A black desktop with a menu bar, a notification and desktop icons in the top-right corner,
-    /// all under the light.
-    static func drawDesktop() -> CGImage {
-        let size = CGSize(width: screen.width, height: screen.height + menuBarHeight)
-        let ctx = MakeGIF.rgbContext(size)
-        ctx.setFillColor(CGColor(srgbRed: 0.03, green: 0.03, blue: 0.035, alpha: 1))
-        ctx.fill(CGRect(origin: .zero, size: size))
-        let graphics = NSGraphicsContext(cgContext: ctx, flipped: false)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = graphics
-
-        // Menu bar: a few status icons and the clock.
-        let barY = screen.height + menuBarHeight / 2
-        let symbols = ["camera.aperture", "wifi", "battery.75percent", "magnifyingglass"]
-        var x: CGFloat = size.width - 150
-        for name in symbols.reversed() {
-            if let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 14, weight: .regular)) {
-                let tinted = Drawing.tinted(image, .white)
-                let s = tinted.size
-                tinted.draw(in: CGRect(x: x - s.width, y: barY - s.height / 2, width: s.width, height: s.height))
-                x -= s.width + 18
-            }
-        }
-        let clock = NSAttributedString(string: "Thu 9:41 AM", attributes: [
-            .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: NSColor.white])
-        clock.draw(at: CGPoint(x: size.width - 138, y: barY - 8))
-
-        // A notification in the top-right corner, right where the light runs.
-        let banner = CGRect(x: screen.width - 16 - 344, y: screen.height - 12 - 66, width: 344, height: 66)
-        ctx.addPath(CGPath(roundedRect: banner, cornerWidth: 16, cornerHeight: 16, transform: nil))
-        ctx.setFillColor(CGColor(srgbRed: 0.2, green: 0.2, blue: 0.22, alpha: 1))
-        ctx.fillPath()
-        if let bubble = NSImage(systemSymbolName: "message.fill", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 22, weight: .regular)) {
-            let icon = CGRect(x: banner.minX + 12, y: banner.midY - 19, width: 38, height: 38)
-            ctx.addPath(CGPath(roundedRect: icon, cornerWidth: 9, cornerHeight: 9, transform: nil))
-            ctx.setFillColor(CGColor(srgbRed: 0.2, green: 0.8, blue: 0.35, alpha: 1))
-            ctx.fillPath()
-            let tinted = Drawing.tinted(bubble, .white)
-            let s = tinted.size
-            tinted.draw(in: CGRect(x: icon.midX - s.width / 2, y: icon.midY - s.height / 2, width: s.width, height: s.height))
-        }
-        NSAttributedString(string: "Sam", attributes: [
-            .font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.white,
-        ]).draw(at: CGPoint(x: banner.minX + 62, y: banner.midY + 2))
-        NSAttributedString(string: "Call in 5? Bring the slides", attributes: [
-            .font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.white.withAlphaComponent(0.85),
-        ]).draw(at: CGPoint(x: banner.minX + 62, y: banner.midY - 17))
-
-        // Desktop icons, stacked down the right edge as macOS places them.
-        let icons: [(symbol: String, color: NSColor, label: String)] = [
-            ("folder.fill", NSColor(srgbRed: 0.35, green: 0.68, blue: 1, alpha: 1), "Projects"),
-            ("doc.text.fill", .white, "Notes.txt"),
-            ("photo.fill", NSColor(srgbRed: 0.98, green: 0.75, blue: 0.4, alpha: 1), "Peek 9.41.02 AM"),
-        ]
-        let style = NSMutableParagraphStyle()
-        style.alignment = .center
-        for (i, icon) in icons.enumerated() {
-            let center = CGPoint(x: screen.width - 62, y: screen.height - 150 - CGFloat(i) * 100)
-            if let image = NSImage(systemSymbolName: icon.symbol, accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 44, weight: .regular)) {
-                let tinted = Drawing.tinted(image, icon.color)
-                let s = tinted.size
-                tinted.draw(in: CGRect(x: center.x - s.width / 2, y: center.y - s.height / 2 + 8, width: s.width, height: s.height))
-            }
-            NSAttributedString(string: icon.label, attributes: [
-                .font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor.white,
-                .paragraphStyle: style,
-            ]).draw(in: CGRect(x: center.x - 55, y: center.y - 44, width: 110, height: 16))
-        }
-        NSGraphicsContext.restoreGraphicsState()
-        return ctx.makeImage()!
     }
 }
