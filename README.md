@@ -5,7 +5,7 @@ Sometimes I just wanna make sure I don't look too crazy. There are many little a
 Peek is *my opinion* as to how an app like this should work. All design, features, and UX decisions were made by me.
 
 <p align="center">
-  <img src="AppStore/Screenshots/hover.gif" width="640" alt="Hovering the notch opens Peek; moving away closes it">
+  <img src="AppStore/Screenshots/hover.webp" width="640" alt="Hovering the notch opens Peek; moving away closes it">
 </p>
 
 ## UX
@@ -13,7 +13,7 @@ Peek is *my opinion* as to how an app like this should work. All design, feature
 A well-known UX trick is to mask cursor movement using a triangle. Peek determines the user's intent towards adjusting their window. This way, leaving the notch doesn't close the card right away. As long as the user's pointer keeps heading toward it, the card stays open.
 
 <p align="center">
-  <img src="AppStore/Screenshots/guides.gif" width="640" alt="The card stays open while the pointer heads for it, and closes when it strays">
+  <img src="AppStore/Screenshots/guides.webp" width="640" alt="The card stays open while the pointer heads for it, and closes when it strays">
 </p>
 
 ### Ring Light
@@ -21,7 +21,7 @@ A well-known UX trick is to mask cursor movement using a triangle. Peek determin
 You can use your screen as a ring light at night. To see under it, the area around the cursor gets masked.
 
 <p align="center">
-  <img src="AppStore/Screenshots/ring-light.gif" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
+  <img src="AppStore/Screenshots/ring-light.webp" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
 </p>
 
 ### Adjust Hover Area
@@ -29,7 +29,7 @@ You can use your screen as a ring light at night. To see under it, the area arou
 No notch? Prefer a different location? You can easily adjust the hover zone to any edge of the screen.
 
 <p align="center">
-  <img src="AppStore/Screenshots/hover-area.gif" width="640" alt="Dragging the hover area to the right edge, where it snaps into place, then opening Peek from there">
+  <img src="AppStore/Screenshots/hover-area.webp" width="640" alt="Dragging the hover area to the right edge, where it snaps into place, then opening Peek from there">
 </p>
 
 ## Privacy

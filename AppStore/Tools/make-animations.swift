@@ -1,19 +1,22 @@
 import AppKit
 
-/// Renders the README's animated GIFs at 1920 × 1080: Peek's real interface from `Scene` on the
-/// drawn MacBook, on a black stage like the App Store screenshots. Needs ffmpeg (`brew install
-/// ffmpeg`), which picks a palette for each GIF and dithers, so soft glows don't band.
-/// From the project folder:
+/// Renders the README's animations as animated WebP: Peek's real interface from `Scene` on the
+/// drawn MacBook, floating on a transparent background, so it sits on GitHub's light or dark
+/// page. Needs img2webp (`brew install webp`). From the project folder:
 ///   swiftc -parse-as-library $(ls Sources/**/*.swift | grep -v App/main.swift) AppStore/Tools/Scene.swift \
-///     AppStore/Tools/make-gif.swift -o /tmp/make-gif && /tmp/make-gif
+///     AppStore/Tools/make-animations.swift -o /tmp/make-animations && /tmp/make-animations
 @main
-enum MakeGIF {
-    static let pixels = CGSize(width: 1920, height: 1080)
+enum MakeAnimations {
+    /// The laptop and its floor shadow fill a 1840 × 1130 canvas, drawn at 1280 pixels wide:
+    /// twice the width the README shows it at.
+    static let canvas = CGSize(width: 1840, height: 1130)
+    static let scale: CGFloat = 1280 / 1840
+    static let pixels = CGSize(width: 1280, height: (canvas.height * scale).rounded(.up))
     static let frameDelay = 0.05            // 20 frames a second
-    /// Where the laptop's screen sits in the frame; the rest of the laptop goes around it.
+    /// Where the laptop's screen sits on the canvas; the rest of the laptop goes around it.
     static let screen: CGRect = {
         let w: CGFloat = 1400, h = w * Scene.screen.height / Scene.screen.width
-        return CGRect(x: (1920 - w) / 2, y: 1080 - 46 - w * 0.016 - h, width: w, height: h)
+        return CGRect(x: (canvas.width - w) / 2, y: 130 + w * 0.022 + w * 0.019, width: w, height: h)
     }()
 
     static func main() {
@@ -123,41 +126,29 @@ enum MakeGIF {
 
     // MARK: - Output
 
-    /// Black, with a soft light falling from above.
-    static func stage(_ ctx: CGContext) {
-        ctx.setFillColor(CGColor(gray: 0, alpha: 1))
-        ctx.fill(CGRect(origin: .zero, size: pixels))
-        let light = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-                               colors: [CGColor(gray: 1, alpha: 0.1), CGColor(gray: 1, alpha: 0)] as CFArray, locations: [0, 1])!
-        let top = CGPoint(x: pixels.width / 2, y: pixels.height + 200)
-        ctx.drawRadialGradient(light, startCenter: top, startRadius: 0, endCenter: top, endRadius: 1300, options: [])
-    }
-
-    /// Renders each frame to a PNG in a temporary folder, then has ffmpeg make the GIF.
+    /// Renders each frame to a PNG in a temporary folder, then has img2webp make the animation.
     static func write(_ file: String, seconds: Double, scene: (Double) -> Scene) {
         let frames = Int((seconds / frameDelay).rounded())
-        let output = "AppStore/Screenshots/\(file).gif"
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("peek-gif-\(file)")
+        let output = "AppStore/Screenshots/\(file).webp"
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("peek-animation-\(file)")
         try? FileManager.default.removeItem(at: folder)
         try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for i in 0..<frames {
             let ctx = CGContext(data: nil, width: Int(pixels.width), height: Int(pixels.height), bitsPerComponent: 8,
                                 bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-            stage(ctx)
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            ctx.scaleBy(x: scale, y: scale)
             let frame = scene(Double(i) * frameDelay)
             Device.draw(ctx, screen: screen) { frame.draw(in: $0) }
             let png = NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])!
             try! png.write(to: folder.appendingPathComponent(String(format: "%03d.png", i)))
         }
-        let ffmpeg = Process()
-        ffmpeg.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        ffmpeg.arguments = ["ffmpeg", "-loglevel", "error", "-y", "-framerate", "\(Int(1 / frameDelay))",
-                            "-i", folder.appendingPathComponent("%03d.png").path,
-                            "-vf", "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle",
-                            "-loop", "0", output]
-        try! ffmpeg.run()
-        ffmpeg.waitUntilExit()
+        let img2webp = Process()
+        img2webp.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        img2webp.arguments = ["img2webp", "-loop", "0", "-lossy", "-q", "85", "-m", "6", "-d", "\(Int(frameDelay * 1000))", "-o", output]
+            + (0..<frames).map { folder.appendingPathComponent(String(format: "%03d.png", $0)).path }
+        try! img2webp.run()
+        img2webp.waitUntilExit()
         try? FileManager.default.removeItem(at: folder)
         print("Wrote \(frames) frames to \(output).")
     }
