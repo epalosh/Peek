@@ -14,9 +14,9 @@ There's a commonly used UX trick to mask cursor movement towards a new menu usin
   <img src="AppStore/Screenshots/guides.gif" width="640" alt="The card stays open while the pointer heads for it, and closes when it strays">
 </p>
 
-### See through the Ring Light
+### Ring Light
 
-The Ring Light covers the edges of your screen. To see below it, the area around the cursor gets masked.
+The ring light covers the edges of your screen. To see under it, the area around the cursor gets masked.
 
 <p align="center">
   <img src="AppStore/Screenshots/ring-light.gif" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
@@ -33,10 +33,6 @@ Requires macOS 13 or later and Xcode.
 ```sh
 ./build.sh run
 ```
-
-This builds a sandboxed copy signed for your own Mac and opens it. You can also open `Peek.xcodeproj` in Xcode and click Run, after choosing your own team under Signing & Capabilities.
-
-The code is in `Sources`, one folder per part of the app. `AppStore/Tools` renders the icon, screenshots and the GIFs, and `docs` is the website.
 
 ## License
 
