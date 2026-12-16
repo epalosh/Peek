@@ -9,7 +9,7 @@ enum Settings {
         store.object(forKey: key) as? T ?? fallback
     }
 
-    /// The menu's "Enable Peek" switch.
+    /// The menu's "Enable" switch.
     static var isEnabled: Bool {
         get { value("enabled", default: true) }
         set { store.set(newValue, forKey: "enabled") }
@@ -32,10 +32,33 @@ enum Settings {
         set { store.set(newValue, forKey: "ringLight.warmth") }
     }
 
-    /// 0 is a slim, softer tube; 1 is a thick tube with a wide glow.
-    static var ringLightBrightness: Double {
-        get { value("ringLight.brightness", default: 0.8) }
-        set { store.set(newValue, forKey: "ringLight.brightness") }
+    /// 0 is a thin ring around the edge, 0.5 a thick band, 1 the whole screen lit.
+    static var ringLightWidth: Double {
+        get { value("ringLight.width", default: 0.25) }
+        set { store.set(newValue, forKey: "ringLight.width") }
+    }
+
+    /// 0 leaves the screens as they are; 1 darkens everything but the ring light as far as it goes.
+    static var ringLightDim: Double {
+        get { value("ringLight.dim", default: 0) }
+        set { store.set(newValue, forKey: "ringLight.dim") }
+    }
+
+    /// Where hovering opens the card, if you've moved it off the notch.
+    static var hoverArea: HoverArea? {
+        get {
+            guard let edge = store.string(forKey: "hoverArea.edge").flatMap(HoverArea.Edge.init) else { return nil }
+            return HoverArea(edge: edge, position: CGFloat(store.double(forKey: "hoverArea.position")))
+        }
+        set {
+            guard let area = newValue else {
+                store.removeObject(forKey: "hoverArea.edge")
+                store.removeObject(forKey: "hoverArea.position")
+                return
+            }
+            store.set(area.edge.rawValue, forKey: "hoverArea.edge")
+            store.set(Double(area.position), forKey: "hoverArea.position")
+        }
     }
 
     /// How many times the card has opened, ever.

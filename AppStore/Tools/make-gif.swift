@@ -79,7 +79,7 @@ struct RingLightCloseUp {
     /// The part of the screen in the GIF: its top-right corner, menu bar included.
     static let crop = CGRect(x: 1512 - 760, y: 949 + 33 - 475, width: 760, height: 475)
 
-    let geometry = RingLightStyle.Geometry(brightness: 0.8)
+    let geometry = RingLightStyle.Geometry(width: CGFloat(0.25), screen: RingLightCloseUp.screen)
     let color = RingLightStyle.color(warmth: 0.55)
     let glowMask: CGImage
     let holeMask: CGImage
@@ -129,14 +129,12 @@ struct RingLightCloseUp {
                             width: Self.screen.width * 2, height: Self.screen.height * 2), mask: holeMask)
         ctx.saveGState()
         ctx.clip(to: bounds, mask: glowMask)
-        ctx.setFillColor(color.copy(alpha: geometry.glowOpacity)!)
+        ctx.setFillColor(color)
         ctx.fill(bounds)
         ctx.restoreGState()
-        ctx.addPath(geometry.path(in: Self.screen))
-        ctx.setStrokeColor(RingLightStyle.hot(color))
-        ctx.setLineWidth(geometry.width)
-        ctx.setLineCap(.round)
-        ctx.strokePath()
+        ctx.addPath(geometry.band(in: Self.screen))
+        ctx.setFillColor(RingLightStyle.hot(color))
+        ctx.fillPath(using: .evenOdd)
         ctx.restoreGState()
 
         // The pointer, its tip at `pointer`.

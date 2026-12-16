@@ -6,10 +6,11 @@ enum CardPlacement {
     static let defaultWidth: CGFloat = 320
     static let minWidth: CGFloat = 160
     static let maxWidth: CGFloat = 1000
-    /// The default card sits this far below the notch (or the menu bar).
+    /// The default card sits this far from the hover area.
     static let topGap: CGFloat = 8
 
-    /// Where the card opens on `screen`: your spot, or resting at the top center, just below the notch.
+    /// Where the card opens on `screen`: your spot, or resting just inside the hover area
+    /// (by default at the top center, just below the notch).
     static func frame(on screen: NSScreen) -> NSRect {
         let f = screen.frame
         if let spot = Settings.cardSpot {
@@ -20,10 +21,23 @@ enum CardPlacement {
             return keepOnScreen(NSRect(x: midX - width / 2, y: top - height, width: width, height: height), screen)
         }
         let width = defaultWidth, height = width * CardShape.aspect
+        if let area = Settings.hoverArea {
+            return keepOnScreen(beside(area.rect(on: screen), edge: area.edge, width: width, height: height), screen)
+        }
         let top = screen.safeAreaInsets.top > 0
             ? f.maxY - screen.safeAreaInsets.top - topGap  // just below the notch
             : screen.visibleFrame.maxY - topGap            // just below the menu bar
         return NSRect(x: f.midX - width / 2, y: top - height, width: width, height: height)
+    }
+
+    /// Just inside the screen from a hover area, centered on it.
+    private static func beside(_ zone: NSRect, edge: HoverArea.Edge, width: CGFloat, height: CGFloat) -> NSRect {
+        switch edge {
+        case .top: return NSRect(x: zone.midX - width / 2, y: zone.minY - topGap - height, width: width, height: height)
+        case .bottom: return NSRect(x: zone.midX - width / 2, y: zone.maxY + topGap, width: width, height: height)
+        case .left: return NSRect(x: zone.maxX + topGap, y: zone.midY - height / 2, width: width, height: height)
+        case .right: return NSRect(x: zone.minX - topGap - width, y: zone.midY - height / 2, width: width, height: height)
+        }
     }
 
     /// Remember `card` as the spot, relative to the screen's top center.

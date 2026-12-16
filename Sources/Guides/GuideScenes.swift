@@ -167,15 +167,15 @@ enum GuideLayout {
 
     /// Peek's menu, dropped down from its icon. Rows are 10 tall; see `GuideIllustration.buildMenu`.
     static var menuFrame: CGRect {
-        let size = CGSize(width: 100, height: 150)
+        let size = CGSize(width: 100, height: 176)
         return CGRect(x: peekIcon.x - size.width + 18, y: notchBottom - 2 - size.height,
                       width: size.width, height: size.height)
     }
     /// Distance from the menu's top to the top of the Ring Light row.
-    static let ringRowTop: CGFloat = 50.5
+    static let ringRowTop: CGFloat = 16
     /// The Ring Light switch, at the row's right end.
     static var ringSwitch: CGPoint {
-        CGPoint(x: menuFrame.maxX - 13, y: menuFrame.maxY - ringRowTop - 5)
+        CGPoint(x: menuFrame.maxX - 14, y: menuFrame.maxY - ringRowTop - 5)
     }
     /// Where the card is in the Ring Light scene: to the left, clear of the menu.
     static var ringLightCard: CGRect { homeCard.offsetBy(dx: -60, dy: 0) }

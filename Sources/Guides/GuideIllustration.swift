@@ -30,11 +30,11 @@ final class GuideIllustration: NSView {
     private let menuLayer = CALayer()
     private var menuTexts: [CATextLayer] = []    // drawn in the menu's text color
     private var menuSeparators: [CALayer] = []
-    private let peekSwitch = CAShapeLayer()      // Enable Peek, on
+    private let peekSwitch = CAShapeLayer()      // Enable, on
     private let ringSwitchOff = CAShapeLayer()   // Ring Light's switch track, off...
     private let ringSwitchOn = CAShapeLayer()    // ...and on, faded in over it
     private let ringKnob = CAShapeLayer()
-    private let sliders = CALayer()              // Warmth and Brightness, dimmed while Ring Light is off
+    private let sliders = CALayer()              // Warmth, Brightness and Dim Screen, greyed out while Ring Light is off
     private var sliderTracks: [CALayer] = []
 
     private let guideShape = CAShapeLayer()
@@ -365,7 +365,7 @@ final class GuideIllustration: NSView {
     }
 
     /// How far a menu switch's knob slides from off to on.
-    private static let switchTravel: CGFloat = 5
+    private static let switchTravel: CGFloat = 6
 
     /// Peek's menu as it really is, scaled down. Rows are 10 tall; `top` is from the menu's top.
     private func buildMenu() {
@@ -423,7 +423,7 @@ final class GuideIllustration: NSView {
         func slider(_ label: String, top: CGFloat, value: CGFloat) {
             text(label, top: top, size: 5.5, dim: 0.6, in: sliders)
             let track = CALayer()
-            let x0: CGFloat = 44, x1 = width - 8, y = height - top - 5
+            let x0: CGFloat = 49, x1 = width - 8, y = height - top - 5
             track.frame = CGRect(x: x0, y: y - 0.75, width: x1 - x0, height: 1.5)
             track.cornerRadius = 0.75
             sliders.addSublayer(track)
@@ -439,31 +439,36 @@ final class GuideIllustration: NSView {
             sliders.addSublayer(dot)
         }
 
-        text("Enable Peek", x: 7, top: 4, bold: true)
+        text("Enable", x: 7, top: 4, bold: true)
         let peekKnob = switchTrack(peekSwitch, top: 4, size: CGSize(width: 14, height: 8))
-        knob(CAShapeLayer(), in: peekKnob.offsetBy(dx: 6, dy: 0))
-        text("Tutorial", top: 16)
-        text("Show Snapshots Folder", top: 26)
-        separator(top: 38)
+        knob(CAShapeLayer(), in: peekKnob.offsetBy(dx: Self.switchTravel, dy: 0))
 
-        text("Settings", top: 40.5, size: 5.5, bold: true, dim: 0.55)
-        text("Ring Light", top: GuideLayout.ringRowTop)
-        let ringKnobFrame = switchTrack(ringSwitchOff, top: GuideLayout.ringRowTop, size: CGSize(width: 12, height: 7))
-        _ = switchTrack(ringSwitchOn, top: GuideLayout.ringRowTop, size: CGSize(width: 12, height: 7))
+        text("Ring Light", x: 7, top: GuideLayout.ringRowTop, bold: true)
+        let ringKnobFrame = switchTrack(ringSwitchOff, top: GuideLayout.ringRowTop, size: CGSize(width: 14, height: 8))
+        _ = switchTrack(ringSwitchOn, top: GuideLayout.ringRowTop, size: CGSize(width: 14, height: 8))
         knob(ringKnob, in: ringKnobFrame)
-        slider("Warmth", top: 60.5, value: 0.55)
-        slider("Brightness", top: 70.5, value: 0.8)
+        slider("Warmth", top: 26, value: 0.55)
+        slider("Brightness", top: 36, value: 0.25)
+        slider("Dim Screen", top: 46, value: 0)
         menuLayer.addSublayer(sliders)
-        text("Pin", top: 80.5)
-        text("Show Guide Lines", top: 90.5)
-        text("Open at Login", top: 100.5)
-        text("Reset Card Position", top: 110.5)
+        separator(top: 58)
+
+        text("Settings", top: 60.5, size: 5.5, bold: true, dim: 0.55)
+        text("Pin", top: 70.5)
+        text("Show Guide Lines", top: 80.5)
+        text("Open at Login", top: 90.5)
+        text("Reset Card Position", top: 100.5)
+        text("Adjust Hover Area…", top: 110.5)
         separator(top: 122)
 
-        text("Lifetime peeks: 1,284", top: 124.5, dim: 0.45)
-        separator(top: 136)
-        text("Quit", top: 138.5)
-        text("⌘Q", top: 138.5, dim: 0.5, right: true)
+        text("Tutorial", top: 124.5)
+        text("Show Snapshots Folder", top: 134.5)
+        separator(top: 146)
+
+        text("Lifetime peeks: 1,284", top: 148.5, dim: 0.45)
+        separator(top: 160)
+        text("Quit", top: 162.5)
+        text("⌘Q", top: 162.5, dim: 0.5, right: true)
     }
 
     // MARK: Light and dark

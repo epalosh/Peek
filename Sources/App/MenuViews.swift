@@ -8,7 +8,7 @@ enum MenuMetrics {
 /// A title with an on/off switch. Clicking it leaves the menu open, so settings under it can
 /// be adjusted right away. A click anywhere on the row flips the switch.
 ///
-/// `.header` is the bold "Enable Peek" row at the top; `.item` lines up with the other
+/// `.header` is bold, like "Enable" and "Ring Light"; `.item` lines up with the other
 /// item titles.
 final class SwitchRow: NSView {
     enum Style { case header, item }
@@ -18,12 +18,21 @@ final class SwitchRow: NSView {
         get { toggle.isOn }
         set { toggle.setOn(newValue, animated: false) }
     }
+    /// Off greys out the row and ignores clicks.
+    var isEnabled = true {
+        didSet {
+            label.textColor = isEnabled ? .labelColor : .tertiaryLabelColor
+            toggle.alphaValue = isEnabled ? 1 : 0.4
+        }
+    }
     private let toggle: MenuSwitch
+    private let label: NSTextField
 
-    init(title: String, style: Style) {
+    /// `height`: the row's height; header rows default to a bit taller than items.
+    init(title: String, style: Style, height: CGFloat? = nil) {
         toggle = MenuSwitch(size: style == .header ? NSSize(width: 32, height: 18) : NSSize(width: 28, height: 16))
-        super.init(frame: NSRect(x: 0, y: 0, width: 240, height: style == .header ? 40 : 26))
-        let label = NSTextField(labelWithString: title)
+        label = NSTextField(labelWithString: title)
+        super.init(frame: NSRect(x: 0, y: 0, width: 240, height: height ?? (style == .header ? 40 : 26)))
         switch style {
         case .header: label.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         case .item: label.font = .menuFont(ofSize: 0)
@@ -44,6 +53,7 @@ final class SwitchRow: NSView {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     override func mouseUp(with event: NSEvent) {
+        guard isEnabled else { return }
         toggle.setOn(!toggle.isOn, animated: true)
         onToggle?(toggle.isOn)
     }

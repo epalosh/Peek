@@ -32,7 +32,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func requestCamera() {
-        Camera.requestAccess { [weak self] granted in self?.statusMenu.setCameraAccess(granted) }
+        Camera.requestAccess { [weak self] granted in
+            self?.statusMenu.setCameraAccess(granted)
+            if granted { self?.controller.prepareCamera() }
+        }
     }
 
     /// The menu bar icon dims while Peek is off.

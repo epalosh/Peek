@@ -1,21 +1,28 @@
 import AppKit
 
-/// A neon tube of light traced around the inside edge of the screen, below the menu bar,
-/// that lights your face like a ring light (Settings → Ring Light). It shows while the card is
-/// open and while you adjust it from the menu. It fades away around the cursor so you can see
-/// what's behind it, never takes clicks, and is left out of screen sharing.
+/// Light for your face from the screen itself (Settings → Ring Light). At small widths it's a
+/// band of light around the inside edge of the screen, below the menu bar; widened all the way,
+/// the whole screen glows. It can dim every other screen and the rest of this one, so it's the
+/// main light on you, and on displays with extra brightness headroom it shines brighter than
+/// white. It shows while the card is open and while you adjust it from the menu, fades away
+/// around the cursor so you can see what's behind it, never takes clicks, and is left out of
+/// screen sharing.
 final class RingLight {
     private let panel = OverlayPanel(level: .peekRingLight, ignoresMouse: true)
-    private let light = CALayer()       // holds the glow and the tube; masked around the cursor
-    private let glow = CALayer()        // the light spilling off the tube, in the light's color
-    private let glowShape = CALayer()   // the glow's mask: soft, brightest at the tube
-    private let tube = CAShapeLayer()   // the tube itself: a crisp, hot, near-white line
-    /// Twice the screen's size, opaque except for a soft round hole in its middle. Following the
-    /// cursor only moves it, which is cheap and smooth, and as one piece it has no seams.
+    private let light = CALayer()        // holds the glow and the band; masked around the cursor
+    private let glow = LightFill()       // the light spilling off the band
+    private let glowShape = CALayer()    // the glow's mask: soft, brightest at the band
+    private let band = LightFill()       // the band itself, near white
+    private let bandShape = CAShapeLayer()
+    /// Opaque except for a soft round hole in its middle, and big enough to cover the whole light
+    /// wherever the hole is. Following the cursor only moves it, which is cheap and smooth, and as
+    /// one piece it has no seams.
     private let cursorMask = CALayer()
     private lazy var cursorTicker = FrameTicker { [weak self] in self?.followCursor() }
+    private let dimmer = ScreenDimmer()
 
     private var isVisible = false
+    private var screen: NSScreen?
     private var glowDrawnFor = ""   // the size and width the glow mask was drawn for
     private var maskDrawnFor = ""   // the size the cursor mask was drawn for
     private var lastCursor: CGPoint?
@@ -33,11 +40,21 @@ final class RingLight {
         }
     }
 
-    var brightness: Double {
-        get { Settings.ringLightBrightness }
+    /// 0 to 1: from a thin ring to the whole screen. See `RingLightStyle.Geometry`.
+    var width: Double {
+        get { Settings.ringLightWidth }
         set {
-            Settings.ringLightBrightness = newValue
+            Settings.ringLightWidth = newValue
             restyle()
+        }
+    }
+
+    /// 0 to 1: how much to darken everything but the light.
+    var dim: Double {
+        get { Settings.ringLightDim }
+        set {
+            Settings.ringLightDim = newValue
+            dimmer.amount = CGFloat(newValue)
         }
     }
 
@@ -46,17 +63,18 @@ final class RingLight {
         panel.contentView = view
         glowShape.contentsGravity = .resize
         glow.mask = glowShape
-        tube.fillColor = nil
-        tube.lineCap = .round
-        tube.lineJoin = .round
+        bandShape.fillRule = .evenOdd
+        band.mask = bandShape
         cursorMask.contentsGravity = .resize
         light.addSublayer(glow)
-        light.addSublayer(tube)
+        light.addSublayer(band)
         light.mask = cursorMask
         view.layer?.addSublayer(light)
+        dimmer.amount = CGFloat(dim)
     }
 
     func show(on screen: NSScreen) {
+        self.screen = screen
         let frame = Self.frame(for: screen)
         if panel.frame != frame {
             panel.setFrame(frame, display: false)
@@ -73,6 +91,7 @@ final class RingLight {
             panel.showOnActiveSpace()
         }
         panel.fade(to: 1, duration: 0.25)
+        dimmer.show()
     }
 
     func hide() {
@@ -80,6 +99,7 @@ final class RingLight {
         isVisible = false
         cursorTicker.stop()
         panel.fade(to: 0, duration: 0.2) { [weak self] in self?.panel.orderOut(nil) }
+        dimmer.hide()
     }
 
     /// The screen minus the menu bar.
@@ -91,31 +111,27 @@ final class RingLight {
 
     // MARK: - Drawing
 
-    /// Restyle for the current size, warmth and brightness. Cheap enough for every slider tick:
+    /// Restyle for the current size, warmth and width. Cheap enough for every slider tick:
     /// warmth only recolors, and the glow mask is small (it's soft, so a quarter of the pixels is plenty).
     private func restyle() {
         let size = panel.frame.size
         guard size.width > 0 else { return }
-        let g = RingLightStyle.Geometry(brightness: CGFloat(brightness))
+        let g = RingLightStyle.Geometry(width: CGFloat(width), screen: size)
         let color = RingLightStyle.color(warmth: CGFloat(warmth))
-        let key = "\(size.width)x\(size.height)@\(g.width)"
+        let boost = LightFill.boost(on: screen)
+        let key = "\(size.width)x\(size.height)@\(width)"
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let bounds = CGRect(origin: .zero, size: size)
-        light.frame = bounds
-        glow.frame = bounds
-        glowShape.frame = bounds
-        tube.frame = bounds
+        for layer in [light, glow, glowShape, band, bandShape] { layer.frame = bounds }
         if key != glowDrawnFor {
             glowDrawnFor = key
             glowShape.contents = RingLightStyle.glowMask(size: size, geometry: g, scale: 0.5)
+            bandShape.path = g.band(in: size)
         }
-        glow.backgroundColor = color
-        glow.opacity = Float(g.glowOpacity)
-        tube.path = g.path(in: size)
-        tube.lineWidth = g.width
-        tube.strokeColor = RingLightStyle.hot(color)
+        glow.fill(color, boost: boost)
+        band.fill(RingLightStyle.hot(color), boost: boost)
         CATransaction.commit()
     }
 
@@ -123,16 +139,21 @@ final class RingLight {
     private func followCursor() {
         let mouse = NSEvent.mouseLocation
         let offset = RingLightStyle.holeOffset
-        let p = CGPoint(x: mouse.x - panel.frame.minX + offset.x, y: mouse.y - panel.frame.minY + offset.y)
+        let size = light.bounds.size
+        // Off this screen (on a display above it, say) the hole stays just past the edge: far
+        // enough out that none of it shows, and close enough that the mask still covers the light.
+        let reach = RingLightStyle.holeSoft
+        let p = CGPoint(x: min(max(mouse.x - panel.frame.minX + offset.x, -reach), size.width + reach),
+                        y: min(max(mouse.y - panel.frame.minY + offset.y, -reach), size.height + reach))
         guard p != lastCursor else { return }
         lastCursor = p
-        let size = light.bounds.size
         let key = "\(size.width)x\(size.height)"
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if key != maskDrawnFor {
             maskDrawnFor = key
-            cursorMask.bounds = CGRect(x: 0, y: 0, width: size.width * 2, height: size.height * 2)
+            // Centered on the hole, it reaches the far side of the light from anywhere the hole can be.
+            cursorMask.bounds = CGRect(x: 0, y: 0, width: (size.width + reach) * 2, height: (size.height + reach) * 2)
             cursorMask.contents = RingLightStyle.holeMask(size: cursorMask.bounds.size)
         }
         cursorMask.position = p

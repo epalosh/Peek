@@ -2,7 +2,8 @@ import AppKit
 
 /// The heart of Peek: watches the cursor and opens and closes the mirror card.
 ///
-/// - Hovering over the notch (or the top center of a screen without one) opens the card.
+/// - Hovering over the notch (or the top center of a screen without one, or wherever you moved
+///   the hover area) opens the card.
 /// - Leaving the notch closes it, unless the cursor is heading for the card (see `Aim`).
 /// - Leaving the card closes it.
 /// - Clicking the notch, or the pin on the card, pins it open until it's unpinned.
@@ -46,6 +47,7 @@ final class PeekController {
     var contextMenu: NSMenu?
 
     private let camera = Camera()
+    private let hoverAreaEditor = HoverAreaEditor()
     private let panel = OverlayPanel(level: .peekCard)
     private lazy var mirror = MirrorView(session: camera.session)
     private var hotKey: HotKey?
@@ -107,7 +109,7 @@ final class PeekController {
 
     // MARK: - Menu controls
 
-    /// The "Enable Peek" switch. Off: hovering and clicking the notch do nothing.
+    /// The "Enable" switch. Off: hovering and clicking the notch do nothing.
     private(set) var isEnabled = Settings.isEnabled
 
     func setEnabled(_ on: Bool) {
@@ -135,6 +137,22 @@ final class PeekController {
         isPinned = true
     }
 
+    /// Set the camera up ahead of the first peek (once access is granted), so it starts faster.
+    func prepareCamera() {
+        camera.prepare()
+    }
+
+    /// Settings → Adjust Hover Area…: Peek pauses while you place it.
+    func editHoverArea() {
+        guard !hoverAreaEditor.isEditing, let screen = NSScreen.underMouse ?? NSScreen.main else { return }
+        if state.isOpen { close() } else { state = .idle }
+        hoverAreaEditor.onSave = { area in
+            Settings.hoverArea = area
+            CardPlacement.reset()  // the card opens next to the new spot
+        }
+        hoverAreaEditor.begin(on: screen)
+    }
+
     func resetPlacement() {
         CardPlacement.reset()
         if case .open(let screen, _) = state {
@@ -146,7 +164,7 @@ final class PeekController {
     // MARK: - Hover
 
     private func tick() {
-        guard isEnabled else { return }
+        guard isEnabled, !hoverAreaEditor.isEditing else { return }
         let mouse = NSEvent.mouseLocation
 
         switch state {
@@ -220,7 +238,7 @@ final class PeekController {
 
     /// A click on the notch pins the card (opening it if needed); another click unpins it.
     private func clicked(at point: NSPoint) {
-        guard isEnabled, let screen = NSScreen.withHotZone(containing: point) else { return }
+        guard isEnabled, !hoverAreaEditor.isEditing, let screen = NSScreen.withHotZone(containing: point) else { return }
         if state.isOpen {
             isPinned.toggle()
         } else if Camera.isAuthorized {

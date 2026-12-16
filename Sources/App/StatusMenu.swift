@@ -2,38 +2,45 @@ import AppKit
 
 /// Peek's menu, from the menu bar icon or a right-click on the card:
 ///
-///     Enable Peek                  [switch]
+///     Enable                       [switch]
 ///     Allow camera access…         (only when access is off)
-///     Tutorial
-///     Show Snapshots Folder        (Pictures → Peek)
+///     Ring Light                   [switch]   (the menu stays open)
+///       Warmth      ────○────    (greyed out while Ring Light is off)
+///       Brightness  ──────○──    (a thin ring … the whole screen)
+///       Dim Screen  ○────────    (darkens everything else, on every screen)
 ///     ─────────
 ///     Settings
-///       Ring Light               [switch]   (the menu stays open)
-///         Warmth      ────○────    (greyed out while Ring Light is off)
-///         Brightness  ──────○──
 ///       Pin
 ///       Show Guide Lines
 ///       Open at Login
 ///       Reset Card Position
+///       Adjust Hover Area…
+///     ─────────
+///     Tutorial
+///     Show Snapshots Folder        (Pictures → Peek)
 ///     ─────────
 ///     Lifetime peeks: 1,284
 ///     ─────────
 ///     Quit                       ⌘Q
+///
+/// While Peek is off, everything it controls is greyed out; Open at Login, the tutorial,
+/// the snapshots folder and Quit still work.
 final class StatusMenu: NSObject, NSMenuDelegate {
     let menu = NSMenu()
     /// The switch changed, so the menu bar icon can dim or brighten.
     var onEnabledChanged: (() -> Void)?
 
     private let controller: PeekController
-    private let header = SwitchRow(title: "Enable Peek", style: .header)
+    private let header = SwitchRow(title: "Enable", style: .header, height: 32)
     private let cameraItem = NSMenuItem(title: "Allow camera access…", action: nil, keyEquivalent: "")
-    private let pinItem = NSMenuItem(title: "Pin", action: nil, keyEquivalent: "")
-    private let guideLinesItem = NSMenuItem(title: "Show Guide Lines", action: nil, keyEquivalent: "")
-    private let ringLightRow = SwitchRow(title: "Ring Light", style: .item)
+    private let ringLightRow = SwitchRow(title: "Ring Light", style: .header, height: 26)
     private let warmthRow = SliderRow(title: "Warmth")
     private let brightnessRow = SliderRow(title: "Brightness")
-    private let warmthItem = NSMenuItem()
-    private let brightnessItem = NSMenuItem()
+    private let dimRow = SliderRow(title: "Dim Screen")
+    private let pinItem = NSMenuItem(title: "Pin", action: nil, keyEquivalent: "")
+    private let guideLinesItem = NSMenuItem(title: "Show Guide Lines", action: nil, keyEquivalent: "")
+    private let resetItem = NSMenuItem(title: "Reset Card Position", action: nil, keyEquivalent: "")
+    private let hoverAreaItem = NSMenuItem(title: "Adjust Hover Area…", action: nil, keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Open at Login", action: nil, keyEquivalent: "")
     private let lifetimeItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// The light and the camera are up while the ring light is being set up; they go away
@@ -46,31 +53,30 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false  // items are enabled and disabled here
 
-        let headerItem = NSMenuItem()
-        headerItem.view = header
+        menu.addItem(viewItem(header))
         header.onToggle = { [weak self] on in self?.setEnabled(on) }
-        menu.addItem(headerItem)
         cameraItem.isHidden = true
         menu.addItem(action(cameraItem, #selector(openCameraSettings)))
-        menu.addItem(item("Tutorial", #selector(showTutorial)))
-        menu.addItem(item("Show Snapshots Folder", #selector(showSnapshotsFolder)))
+        menu.addItem(viewItem(ringLightRow))
+        ringLightRow.onToggle = { [weak self] on in self?.setRingLight(on) }
+        menu.addItem(viewItem(warmthRow))
+        warmthRow.onChange = { [weak self] value in self?.adjustRingLight { $0.warmth = value } }
+        menu.addItem(viewItem(brightnessRow))
+        brightnessRow.onChange = { [weak self] value in self?.adjustRingLight { $0.width = value } }
+        menu.addItem(viewItem(dimRow))
+        dimRow.onChange = { [weak self] value in self?.adjustRingLight { $0.dim = value } }
 
         menu.addItem(.separator())
         menu.addItem(sectionHeader("Settings"))
-        let ringLightItem = NSMenuItem()
-        ringLightItem.view = ringLightRow
-        ringLightRow.onToggle = { [weak self] on in self?.setRingLight(on) }
-        menu.addItem(ringLightItem)
-        warmthItem.view = warmthRow
-        warmthRow.onChange = { [weak self] value in self?.adjustRingLight { $0.warmth = value } }
-        menu.addItem(warmthItem)
-        brightnessItem.view = brightnessRow
-        brightnessRow.onChange = { [weak self] value in self?.adjustRingLight { $0.brightness = value } }
-        menu.addItem(brightnessItem)
         menu.addItem(action(pinItem, #selector(togglePin)))
         menu.addItem(action(guideLinesItem, #selector(toggleGuideLines)))
         menu.addItem(action(loginItem, #selector(toggleOpenAtLogin)))
-        menu.addItem(item("Reset Card Position", #selector(resetCardPosition)))
+        menu.addItem(action(resetItem, #selector(resetCardPosition)))
+        menu.addItem(action(hoverAreaItem, #selector(adjustHoverArea)))
+
+        menu.addItem(.separator())
+        menu.addItem(item("Tutorial", #selector(showTutorial)))
+        menu.addItem(item("Show Snapshots Folder", #selector(showSnapshotsFolder)))
 
         menu.addItem(.separator())
         lifetimeItem.isEnabled = false  // read-only
@@ -93,13 +99,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         header.isOn = controller.isEnabled
         cameraItem.isHidden = Camera.isAuthorized
         pinItem.state = controller.isPinned ? .on : .off
-        pinItem.isEnabled = controller.isEnabled
         guideLinesItem.state = controller.guideLines.isOn ? .on : .off
         let light = controller.ringLight
         ringLightRow.isOn = light.isOn
-        updateSliders()
         warmthRow.value = light.warmth
-        brightnessRow.value = light.brightness
+        brightnessRow.value = light.width
+        dimRow.value = light.dim
+        updateEnabled()
         loginItem.state = LoginItem.isOn ? .on : .off
         lifetimeItem.title = PeekStats.lifetimeText
     }
@@ -112,8 +118,18 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     private func setEnabled(_ on: Bool) {
         controller.setEnabled(on)
-        pinItem.isEnabled = on
+        if !on { setPreviewing(false) }
+        updateEnabled()
         onEnabledChanged?()
+    }
+
+    /// Grey out what Peek controls while it's off, and the light's sliders while the light is off.
+    private func updateEnabled() {
+        let on = controller.isEnabled
+        ringLightRow.isEnabled = on
+        for item in [pinItem, guideLinesItem, resetItem, hoverAreaItem] { item.isEnabled = on }
+        let sliders = on && controller.ringLight.isOn
+        for row in [warmthRow, brightnessRow, dimRow] { row.isEnabled = sliders }
     }
 
     @objc private func togglePin() {
@@ -132,14 +148,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     /// can be set while you look. Turning it off puts both away.
     private func setRingLight(_ on: Bool) {
         controller.setRingLight(on)
-        updateSliders()
+        updateEnabled()
         setPreviewing(on)
-    }
-
-    /// The sliders only work while the ring light is on.
-    private func updateSliders() {
-        warmthRow.isEnabled = controller.ringLight.isOn
-        brightnessRow.isEnabled = controller.ringLight.isOn
     }
 
     /// Change a ring light setting, showing the light and the camera while you drag.
@@ -152,6 +162,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         guard on != previewing else { return }
         previewing = on
         controller.previewRingLight(on)
+    }
+
+    @objc private func adjustHoverArea() {
+        controller.editHoverArea()
     }
 
     @objc private func toggleOpenAtLogin() {
@@ -181,6 +195,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     // MARK: - Building items
+
+    private func viewItem(_ view: NSView) -> NSMenuItem {
+        let item = NSMenuItem()
+        item.view = view
+        return item
+    }
 
     private func item(_ title: String, _ selector: Selector, key: String = "") -> NSMenuItem {
         action(NSMenuItem(title: title, action: nil, keyEquivalent: key), selector)

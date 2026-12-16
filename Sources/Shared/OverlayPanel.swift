@@ -44,7 +44,9 @@ final class OverlayPanel: NSPanel {
         collectionBehavior = Self.everywhere
     }
 
-    override var canBecomeKey: Bool { false }
+    /// Only the hover area editor takes the keyboard (Return saves, Escape cancels).
+    var allowsKey = false
+    override var canBecomeKey: Bool { allowsKey }
     override var canBecomeMain: Bool { false }
     // Let the card rest against the notch and sit anywhere, even partly off screen.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
@@ -87,14 +89,18 @@ final class OverlayPanel: NSPanel {
 
 extension NSWindow.Level {
     /// Peek's windows, bottom to top.
+    /// Dimming the screens for the ring light: above apps and the Dock, under the ring light.
+    static let peekDim = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 2)
     /// The ring light: above apps and the Dock, below the menu bar, so menu bar icons stay usable.
     static let peekRingLight = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
     /// The guide lines: just under the card.
     static let peekGuideLines = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
     /// The card: above the menu bar, so it can rest against the notch.
     static let peekCard = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2)
-    /// The snapshot thumbnail: on top of everything else of Peek's.
+    /// The snapshot thumbnail: on top of the card.
     static let peekThumbnail = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 3)
+    /// Moving the hover area: over the whole screen, menu bar and Dock included.
+    static let peekEditor = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 4)
 }
 
 extension NSScreen {

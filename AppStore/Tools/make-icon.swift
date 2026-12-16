@@ -1,12 +1,12 @@
 import AppKit
 
-/// Draws Peek's app icon, the aperture glowing warm on graphite, at every size the asset
-/// catalog needs. From the project folder:
+/// Draws Peek's app icon, a white aperture on black, at every size the asset catalog needs,
+/// and the website's copy. From the project folder:
 ///   swiftc -parse-as-library AppStore/Tools/make-icon.swift -o /tmp/make-icon && /tmp/make-icon
 @main
 enum MakeIcon {
     static let canvas: CGFloat = 1024
-    /// The icon's body on Apple's 1024-point grid: 824 × 824, centered, leaving room for the shadow.
+    /// The icon's body on Apple's 1024-point grid: 824 × 824, centered.
     static let body = CGRect(x: 100, y: 100, width: 824, height: 824)
 
     static func main() throws {
@@ -17,6 +17,7 @@ enum MakeIcon {
                 try png(image(pixels: size * scale)).write(to: folder.appendingPathComponent(name))
             }
         }
+        try png(image(pixels: 256)).write(to: URL(fileURLWithPath: "docs/icon.png"))
         print("Wrote the app icon.")
     }
 
@@ -31,32 +32,11 @@ enum MakeIcon {
     }
 
     static func draw(in ctx: CGContext) {
-        let shape = CGPath(roundedRect: body, cornerWidth: 185, cornerHeight: 185, transform: nil)
-        // Drop shadow under the body, as on every macOS icon.
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 28, color: rgb(0, 0, 0, 0.35))
-        ctx.addPath(shape)
+        // Flat: a black rounded square with the aperture in clean white. No glow, shadow or shine.
+        ctx.addPath(CGPath(roundedRect: body, cornerWidth: 185, cornerHeight: 185, transform: nil))
         ctx.setFillColor(rgb(0, 0, 0))
         ctx.fillPath()
-        ctx.restoreGState()
-
-        // Graphite, with the aperture glowing warm in the middle.
-        ctx.saveGState()
-        ctx.addPath(shape)
-        ctx.clip()
-        let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-                                  colors: [rgb(0.2, 0.21, 0.25), rgb(0.06, 0.06, 0.08)] as CFArray, locations: nil)!
-        ctx.drawLinearGradient(gradient, start: CGPoint(x: 0, y: body.maxY), end: CGPoint(x: 0, y: body.minY),
-                               options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-        ctx.setShadow(offset: .zero, blur: 50, color: rgb(1, 0.7, 0.4, 0.85))
-        aperture(ctx, center: CGPoint(x: body.midX, y: body.midY), radius: 250, width: 26, color: rgb(1, 0.88, 0.74))
-        ctx.restoreGState()
-
-        // A hairline edge highlight.
-        ctx.addPath(shape)
-        ctx.setStrokeColor(rgb(1, 1, 1, 0.12))
-        ctx.setLineWidth(3)
-        ctx.strokePath()
+        aperture(ctx, center: CGPoint(x: body.midX, y: body.midY), radius: 250, width: 30, color: rgb(1, 1, 1))
     }
 
     /// The classic six-blade aperture: a circle, with each blade edge running from the inner

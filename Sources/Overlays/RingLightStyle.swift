@@ -1,27 +1,56 @@
 import AppKit
 
-/// How the ring light looks: the tube's size and glow, its color, and the soft spot around the cursor.
-/// Shared with the tutorial, which draws a small copy of the light.
+/// How the ring light looks: the band of light and its glow, its color, and the soft spot around
+/// the cursor. Shared with the tools that render the README's GIF.
 enum RingLightStyle {
-    /// The tube's size and glow for a brightness from 0 to 1.
+    /// The band of light for a Width from 0 to 1, on a screen of `size`.
+    ///
+    /// Up to half way, it's a ring around the edge that grows from a thin tube to a thick band,
+    /// in fine steps. Past half way, the band grows inward until the whole screen is lit.
     struct Geometry {
-        let gap: CGFloat = 14     // between the screen edge and the tube
-        var width: CGFloat        // the tube's thickness
-        var glow: CGFloat         // how far the light spreads from the tube
-        var glowOpacity: CGFloat
-        var cornerRadius: CGFloat { 22 + width / 2 }
+        var gap: CGFloat          // from the screen edge to the band
+        var thickness: CGFloat    // the band, from its outer edge to its inner edge
+        var glow: CGFloat         // how far the light spills inward from the band
+        var outerRadius: CGFloat
+        var innerRadius: CGFloat
 
-        init(brightness b: CGFloat) {
-            width = 9 + 15 * b
-            glow = 24 + 56 * b
-            glowOpacity = 0.75 + 0.25 * b
+        /// Where the ring ends and filling the screen begins.
+        static let ringPart: CGFloat = 0.5
+
+        init(width s: CGFloat, screen size: CGSize) {
+            let s = min(max(s, 0), 1)
+            if s <= Self.ringPart {
+                let k = s / Self.ringPart
+                gap = 14
+                thickness = 6 + 54 * pow(k, 1.4)
+                glow = 20 + 100 * k
+                outerRadius = 22 + min(thickness, 22)
+                innerRadius = 22
+            } else {
+                let k = (s - Self.ringPart) / (1 - Self.ringPart)
+                let fill = min(size.width, size.height) / 2 + 1  // thick enough to cover the whole screen
+                gap = 14 * (1 - k)
+                thickness = 60 + (fill - 60) * pow(k, 1.6)
+                glow = 120
+                outerRadius = 44 * (1 - k)
+                innerRadius = 22 + 80 * k
+            }
         }
 
-        /// The centerline of the tube.
-        func path(in size: CGSize) -> CGPath {
-            let inset = gap + width / 2
-            let rect = CGRect(origin: .zero, size: size).insetBy(dx: inset, dy: inset)
-            let r = min(cornerRadius, rect.width / 2, rect.height / 2)
+        /// The band: the screen inset by `gap`, minus its middle. Fill it even-odd.
+        func band(in size: CGSize) -> CGPath {
+            let path = CGMutablePath()
+            let outer = CGRect(origin: .zero, size: size).insetBy(dx: gap, dy: gap)
+            path.addPath(Self.rounded(outer, outerRadius))
+            let inner = outer.insetBy(dx: thickness, dy: thickness)
+            if inner.width > 0, inner.height > 0 {
+                path.addPath(Self.rounded(inner, innerRadius))
+            }
+            return path
+        }
+
+        private static func rounded(_ rect: CGRect, _ radius: CGFloat) -> CGPath {
+            let r = max(0, min(radius, rect.width / 2, rect.height / 2))
             return CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil)
         }
     }
@@ -38,7 +67,7 @@ enum RingLightStyle {
                        blue: a.2 + (b.2 - a.2) * k, alpha: 1)
     }
 
-    /// The tube's core: the light's color pushed most of the way to white, like a lit neon tube.
+    /// The band itself: the light's color pushed most of the way to white, like a lit neon tube.
     static func hot(_ color: CGColor) -> CGColor {
         let c = color.components ?? [1, 1, 1, 1]
         func mix(_ v: CGFloat) -> CGFloat { v + (1 - v) * 0.6 }
@@ -47,26 +76,25 @@ enum RingLightStyle {
 
     // MARK: - Glow
 
-    /// Bright right at the tube, falling off smoothly on both sides. Two layers of glow:
-    /// a tight, strong one that makes the tube look lit, and a wide, soft one that spills light.
+    /// Bright right at the band, falling off smoothly into the screen. Two layers of glow:
+    /// a tight one that makes the band look lit, and a wide, soft one that spills light.
     static func glowMask(size: CGSize, geometry g: Geometry, scale: CGFloat) -> CGImage? {
         guard let ctx = alphaContext(width: size.width * scale, height: size.height * scale) else { return nil }
         ctx.scaleBy(x: scale, y: scale)
-        let path = g.path(in: size)
-        // Draw the tube far off the canvas; only its blurred shadow lands on it.
+        let band = g.band(in: size)
+        // Draw the band far off the canvas; only its blurred shadow lands on it.
         let away = size.width * 3
-        let layers: [(width: CGFloat, blur: CGFloat, alpha: CGFloat)] = [
-            (g.width * 2, g.glow * 2, 0.9),       // wide spill
-            (g.width * 1.3, g.width * 1.5, 1.0),  // tight halo around the tube
+        let layers: [(blur: CGFloat, alpha: CGFloat)] = [
+            (g.glow * 2, 0.9),                     // wide spill
+            (min(g.thickness, 30) * 1.5, 1.0),     // tight halo around the band
         ]
         for layer in layers {
             ctx.saveGState()
             ctx.setShadow(offset: CGSize(width: -away * scale, height: 0), blur: layer.blur * scale,
                           color: CGColor(gray: 0, alpha: layer.alpha))
             ctx.translateBy(x: away, y: 0)
-            ctx.addPath(path)
-            ctx.setLineWidth(layer.width)
-            ctx.strokePath()
+            ctx.addPath(band)
+            ctx.fillPath(using: .evenOdd)
             ctx.restoreGState()
         }
         return ctx.makeImage()

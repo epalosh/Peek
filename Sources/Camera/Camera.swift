@@ -15,7 +15,14 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     var onStopped: (() -> Void)?
     private(set) var isReady = false
     /// A small, blurred copy of the last frame, shown while the camera warms up next time.
-    private(set) var lastFrame: CGImage?
+    /// Only while it's recent: an old one would show a different room or a different you.
+    var lastFrame: CGImage? {
+        guard let rememberedAt, Date().timeIntervalSince(rememberedAt) < Self.lastFrameLifetime else { return nil }
+        return remembered
+    }
+    private static let lastFrameLifetime: TimeInterval = 60 * 60
+    private var remembered: CGImage?
+    private var rememberedAt: Date?
 
     private var isOn = false
     private var pendingStop: DispatchWorkItem?
@@ -49,6 +56,13 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     }
 
     // MARK: - On and off
+
+    /// Set up the camera ahead of the first peek, so that peek starts as fast as the rest.
+    /// Doesn't turn it on.
+    func prepare() {
+        guard Self.isAuthorized else { return }
+        queue.async { self.configureIfNeeded() }
+    }
 
     /// Start the camera, or keep it running if it was cooling down.
     func warmUp() {
@@ -92,7 +106,11 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             let small = frame.transformed(by: CGAffineTransform(scaleX: 0.25, y: 0.25))
             let blurred = small.clampedToExtent().applyingGaussianBlur(sigma: 5).cropped(to: small.extent)
             let image = self.ciContext.createCGImage(blurred, from: small.extent)
-            DispatchQueue.main.async { if let image { self.lastFrame = image } }
+            DispatchQueue.main.async {
+                guard let image else { return }
+                self.remembered = image
+                self.rememberedAt = Date()
+            }
         }
     }
 
