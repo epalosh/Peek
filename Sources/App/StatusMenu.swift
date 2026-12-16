@@ -12,7 +12,7 @@ import AppKit
 ///     Settings
 ///       Pin
 ///       Show Guide Lines
-///       Open at Login
+///       Enable at Login
 ///       Reset Card Position
 ///       Adjust Hover Area…
 ///     ─────────
@@ -23,7 +23,7 @@ import AppKit
 ///     ─────────
 ///     Quit                       ⌘Q
 ///
-/// While Peek is off, everything it controls is greyed out; Open at Login, the tutorial,
+/// While Peek is off, everything it controls is greyed out; Enable at Login, the tutorial,
 /// the snapshots folder and Quit still work.
 final class StatusMenu: NSObject, NSMenuDelegate {
     let menu = NSMenu()
@@ -41,7 +41,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let guideLinesItem = NSMenuItem(title: "Show Guide Lines", action: nil, keyEquivalent: "")
     private let resetItem = NSMenuItem(title: "Reset Card Position", action: nil, keyEquivalent: "")
     private let hoverAreaItem = NSMenuItem(title: "Adjust Hover Area…", action: nil, keyEquivalent: "")
-    private let loginItem = NSMenuItem(title: "Open at Login", action: nil, keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: "Enable at Login", action: nil, keyEquivalent: "")
     private let lifetimeItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// The light and the camera are up while the ring light is being set up; they go away
     /// when the menu closes.

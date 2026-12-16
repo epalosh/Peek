@@ -51,6 +51,7 @@ enum MakeGIF {
         let exitB = CGPoint(x: Scene.notch.midX + 30, y: Scene.notch.minY + 12)
         let inCard = CGPoint(x: card.midX + 40, y: card.midY)
         var s = Scene()
+        s.wallpaperDim = 0.8  // so the faint guide lines stand out
         s.cursor = Motion.track(t, [(0, exitA), (0.5, exitA), (1.3, inCard), (1.9, inCard), (2.5, exitB), (2.8, exitB),
                                     (3.5, CGPoint(x: 1010, y: 700)), (4.4, exitA), (5.0, exitA)])
         let shut = Motion.ramp(t, 3.15, 3.3), reopen = Motion.ramp(t, 4.45, 4.7)

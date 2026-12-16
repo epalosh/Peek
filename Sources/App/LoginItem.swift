@@ -1,7 +1,7 @@
 import Foundation
 import ServiceManagement
 
-/// Settings → Open at Login: start Peek when you log in. Off until you turn it on.
+/// Settings → Enable at Login: start Peek when you log in. Off until you turn it on.
 enum LoginItem {
     static var isOn: Bool {
         SMAppService.mainApp.status == .enabled
@@ -15,7 +15,7 @@ enum LoginItem {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            NSLog("Peek: could not change Open at Login: %@", error.localizedDescription)
+            NSLog("Peek: could not change Enable at Login: %@", error.localizedDescription)
         }
     }
 }

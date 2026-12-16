@@ -30,7 +30,7 @@ final class GuideWindowController: NSObject, NSWindowDelegate {
         }
 
         fileprivate var lastButton: String { self == .tutorial ? "Get Started" : "OK" }
-        /// The tutorial's last page offers Open at Login. It starts unticked: Apple requires
+        /// The tutorial's last page offers Enable at Login. It starts unticked: Apple requires
         /// the person to choose it.
         fileprivate var offersOpenAtLogin: Bool { self == .tutorial }
         fileprivate var seenKey: String { self == .tutorial ? "welcome.shown" : "guideLinesInfo.shown" }

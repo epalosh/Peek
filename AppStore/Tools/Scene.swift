@@ -51,6 +51,8 @@ struct Scene {
     var editor: (box: CGRect, landing: CGRect)?
     /// The top-right corner's notification and desktop icons, for the ring light close-up.
     var desktopItems = false
+    /// Darkens the wallpaper (0 to 1), so faint things like the guide lines stand out.
+    var wallpaperDim: CGFloat = 0
 
     // MARK: - Drawing
 
@@ -59,6 +61,10 @@ struct Scene {
         let bounds = CGRect(origin: .zero, size: Self.screen)
         // A macOS wallpaper, so the notch (true black) shows where it is.
         drawFilling(ctx, Self.wallpaper, in: bounds)
+        if wallpaperDim > 0 {
+            ctx.setFillColor(gray(0, wallpaperDim))
+            ctx.fill(bounds)
+        }
         if desktopItems { drawDesktopItems(ctx) }
         if let ring { drawRingLight(ctx, width: ring.width, alpha: ring.alpha) }
         drawMenuBar(ctx)
@@ -322,7 +328,7 @@ struct Scene {
             }
             separator()
             _ = text("Settings", size: 11, weight: .semibold, at: CGPoint(x: inset, y: row(22)), color: gray(1, 0.45))
-            for title in ["Pin", "Show Guide Lines", "Open at Login", "Reset Card Position", "Adjust Hover Area…"] {
+            for title in ["Pin", "Show Guide Lines", "Enable at Login", "Reset Card Position", "Adjust Hover Area…"] {
                 _ = text(title, size: 13, weight: .regular, at: CGPoint(x: inset, y: row(22)))
             }
             separator()

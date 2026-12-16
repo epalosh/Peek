@@ -456,7 +456,7 @@ final class GuideIllustration: NSView {
         text("Settings", top: 60.5, size: 5.5, bold: true, dim: 0.55)
         text("Pin", top: 70.5)
         text("Show Guide Lines", top: 80.5)
-        text("Open at Login", top: 90.5)
+        text("Enable at Login", top: 90.5)
         text("Reset Card Position", top: 100.5)
         text("Adjust Hover Area…", top: 110.5)
         separator(top: 122)

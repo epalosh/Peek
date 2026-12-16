@@ -2,19 +2,25 @@
 
 Sometimes I just want to check myself out. Make sure I don't look too crazy. There are many little apps out there that do this already. However, UX is an opinion and I found some of them not to my liking. This is my opinion as to how an app like this should work. All design, features, and UX decisions were made by me.
 
-<img src="AppStore/Screenshots/hover.gif" width="640" alt="Hovering the notch opens Peek; moving away closes it">
+<p align="center">
+  <img src="AppStore/Screenshots/hover.gif" width="640" alt="Hovering the notch opens Peek; moving away closes it">
+</p>
 
 ## UX
 
 There's a commonly used UX trick to mask cursor movement towards a new menu using a triangle. In this case, I use the triangle method to determine the user's intent twords adjusting their peek window. This way, leaving the notch doesn't close the card right away. As long as the user's pointer keeps heading toward it, the card stays open.
 
-<img src="AppStore/Screenshots/guides.gif" width="640" alt="The card stays open while the pointer heads for it, and closes when it strays">
+<p align="center">
+  <img src="AppStore/Screenshots/guides.gif" width="640" alt="The card stays open while the pointer heads for it, and closes when it strays">
+</p>
 
 ### See through the Ring Light
 
 The Ring Light covers the edges of your screen. To see below it, the area around the cursor gets masked.
 
-<img src="AppStore/Screenshots/ring-light.gif" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
+<p align="center">
+  <img src="AppStore/Screenshots/ring-light.gif" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
+</p>
 
 ## Privacy
 
