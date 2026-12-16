@@ -9,7 +9,7 @@ So, on a slow Thursday morning, I decided to exercise *my opinion* as to how an 
   <img src="AppStore/Screenshots/hover.webp" width="640" alt="Hovering the notch opens Peek; moving away closes it">
 </p>
 
-## UX
+## The User Experience
 
 ### Masking Cursor Movement
 
