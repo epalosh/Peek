@@ -11,6 +11,8 @@ So, on a slow Thursday morning, I decided to exercise *my opinion* as to how an 
 
 ## UX
 
+### Masking Cursor Movement
+
 A well-known UX trick is to mask cursor movement using a triangle. Peek determines the user's intent towards adjusting their window. This way, leaving the notch doesn't close the card right away. As long as the user's pointer keeps heading toward it, the card stays open.
 
 <p align="center">
