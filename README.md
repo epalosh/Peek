@@ -26,7 +26,7 @@ You can use your screen as a ring light at night. To see under it, the area arou
 
 ### Adjust Hover Area
 
-You can easily adjust the hover area to any edge of the screen.
+No notch? Prefer a different location? You can easily adjust the hover zone to any edge of the screen.
 
 <p align="center">
   <img src="AppStore/Screenshots/hover-area.gif" width="640" alt="Dragging the hover area to the right edge, where it snaps into place, then opening Peek from there">
