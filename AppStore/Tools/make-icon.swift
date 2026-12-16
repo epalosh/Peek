@@ -1,7 +1,7 @@
 import AppKit
 
-/// Draws Peek's app icon, a white aperture on black, at every size the asset catalog needs,
-/// and the website's copy. From the project folder:
+/// Draws the website's copy of Peek's icon, a white aperture on black. The app's own icon is
+/// Resources/AppIcon.icon (Icon Composer format, so macOS Tahoe shows it full size); keep them alike. From the project folder:
 ///   swiftc -parse-as-library AppStore/Tools/make-icon.swift -o /tmp/make-icon && /tmp/make-icon
 @main
 enum MakeIcon {
@@ -10,15 +10,8 @@ enum MakeIcon {
     static let body = CGRect(x: 100, y: 100, width: 824, height: 824)
 
     static func main() throws {
-        let folder = URL(fileURLWithPath: "Resources/Assets.xcassets/AppIcon.appiconset")
-        for size in [16, 32, 128, 256, 512] {
-            for scale in [1, 2] {
-                let name = "icon_\(size)x\(size)\(scale == 2 ? "@2x" : "").png"
-                try png(image(pixels: size * scale)).write(to: folder.appendingPathComponent(name))
-            }
-        }
         try png(image(pixels: 256)).write(to: URL(fileURLWithPath: "docs/icon.png"))
-        print("Wrote the app icon.")
+        print("Wrote docs/icon.png.")
     }
 
     static func image(pixels: Int) -> CGImage {

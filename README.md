@@ -24,6 +24,14 @@ You can use your screen as a ring light at night. To see under it, the area arou
   <img src="AppStore/Screenshots/ring-light.gif" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
 </p>
 
+### Adjust Hover Area
+
+You can easily adjust the hover area to any edge of the screen.
+
+<p align="center">
+  <img src="AppStore/Screenshots/hover-area.gif" width="640" alt="Dragging the hover area to the right edge, where it snaps into place, then opening Peek from there">
+</p>
+
 ## Privacy
 
 Peek records nothing and collects no data. The camera runs only while the mirror is open.

@@ -49,6 +49,7 @@ struct Scene {
     var ring: (width: CGFloat, alpha: CGFloat)?
     var menu = false
     var editor: (box: CGRect, landing: CGRect)?
+    var editorAlpha: CGFloat = 1
     /// The top-right corner's notification and desktop icons, for the ring light close-up.
     var desktopItems = false
     /// Darkens the wallpaper (0 to 1), so faint things like the guide lines stand out.
@@ -74,7 +75,14 @@ struct Scene {
         if resizeHint, let card { drawResizeHint(ctx, card) }
         if thumbnail { drawThumbnail(ctx) }
         if menu { drawMenu(ctx) }
-        if let editor { drawEditor(ctx, box: editor.box, landing: editor.landing) }
+        if let editor, editorAlpha > 0 {
+            ctx.saveGState()
+            ctx.setAlpha(editorAlpha)
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+            drawEditor(ctx, box: editor.box, landing: editor.landing)
+            ctx.endTransparencyLayer()
+            ctx.restoreGState()
+        }
         if let cursor { drawCursor(ctx, at: cursor) }
     }
 
