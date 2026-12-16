@@ -44,22 +44,6 @@ Requires macOS 13 or later and Xcode.
 ./build.sh run
 ```
 
-## Project layout
-
-| Folder | What's in it |
-| --- | --- |
-| `Sources/App` | Launch, the menu bar menu and its custom rows, Enable at Login |
-| `Sources/Peek` | Opening and closing the card: the hover area, the safe path to the card, placement |
-| `Sources/Card` | The mirror card, its pin and its shutter |
-| `Sources/Camera` | Starting and stopping the camera, and photos |
-| `Sources/Overlays` | Ring Light, Dim Screen and the guide lines |
-| `Sources/Snapshot` | Saving snapshots, the thumbnail, the ⌘⇧6 shortcut |
-| `Sources/Guides` | The tutorial and its animated illustrations |
-| `Sources/Shared` | Settings, the overlay window type, drawing helpers |
-| `Resources` | The app icon (Icon Composer) and the tutorial photo |
-| `AppStore/Tools` | Scripts that render the App Store screenshots, the GIFs above and the website icon |
-| `docs` | The website, served by GitHub Pages |
-
 ## License
 
 MIT. See [LICENSE](LICENSE).
