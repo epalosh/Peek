@@ -1,6 +1,6 @@
 # Peek
 
-Sometimes I just wanna make sure I don't look too crazy. There are many little apps out there that do this already. However, UX is an opinion and they aren't to my liking. 
+Sometimes I just wanna make sure I don't look too crazy. There are many little apps out there that do this already. However, UX is an opinion and *they weren't to my liking.* 
 
 Peek is *my opinion* as to how an app like this should work. I authored this application's design, features, and UX decisions, while letting AI do the heavy lifting of implementation.
 
