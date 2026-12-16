@@ -10,7 +10,7 @@ Peek is *my opinion* as to how an app like this should work. All design, feature
 
 ## UX
 
-There's a commonly used UX trick to mask cursor movement towards a new menu using a triangle. In this case, I use the triangle method to determine the user's intent twords adjusting their peek window. This way, leaving the notch doesn't close the card right away. As long as the user's pointer keeps heading toward it, the card stays open.
+A well-known UX trick is to mask cursor movement using a triangle. Peek determines the user's intent towards adjusting their window. This way, leaving the notch doesn't close the card right away. As long as the user's pointer keeps heading toward it, the card stays open.
 
 <p align="center">
   <img src="AppStore/Screenshots/guides.gif" width="640" alt="The card stays open while the pointer heads for it, and closes when it strays">
@@ -18,7 +18,7 @@ There's a commonly used UX trick to mask cursor movement towards a new menu usin
 
 ### Ring Light
 
-The ring light covers the edges of your screen. To see under it, the area around the cursor gets masked.
+You can use your screen as a ring light at night. To see under it, the area around the cursor gets masked.
 
 <p align="center">
   <img src="AppStore/Screenshots/ring-light.gif" width="640" alt="The Ring Light fades around the pointer, showing the notification and icons under it">
