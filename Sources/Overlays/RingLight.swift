@@ -1,8 +1,8 @@
 import AppKit
 
-/// Light for your face from the screen itself (Settings → Ring Light). At small widths it's a
-/// band of light around the inside edge of the screen, below the menu bar; widened all the way,
-/// the whole screen glows. It can dim every other screen and the rest of this one, so it's the
+/// Light for your face from the screen itself (the Ring Light section of the menu). At low
+/// brightness it's a band of light around the inside edge of the screen, below the menu bar;
+/// turned all the way up, the whole screen glows. It can dim every other screen and the rest of this one, so it's the
 /// main light on you, and on displays with extra brightness headroom it shines brighter than
 /// white. It shows while the card is open and while you adjust it from the menu, fades away
 /// around the cursor so you can see what's behind it, never takes clicks, and is left out of
@@ -23,7 +23,7 @@ final class RingLight {
 
     private var isVisible = false
     private var screen: NSScreen?
-    private var glowDrawnFor = ""   // the size and width the glow mask was drawn for
+    private var glowDrawnFor = ""   // the size and brightness the glow mask was drawn for
     private var maskDrawnFor = ""   // the size the cursor mask was drawn for
     private var lastCursor: CGPoint?
 
@@ -40,11 +40,11 @@ final class RingLight {
         }
     }
 
-    /// 0 to 1: from a thin ring to the whole screen. See `RingLightStyle.Geometry`.
-    var width: Double {
-        get { Settings.ringLightWidth }
+    /// 0 to 1: from a thin ring to the whole screen lit. See `RingLightStyle.Geometry`.
+    var brightness: Double {
+        get { Settings.ringLightBrightness }
         set {
-            Settings.ringLightWidth = newValue
+            Settings.ringLightBrightness = newValue
             restyle()
         }
     }
@@ -111,15 +111,15 @@ final class RingLight {
 
     // MARK: - Drawing
 
-    /// Restyle for the current size, warmth and width. Cheap enough for every slider tick:
+    /// Restyle for the current size, warmth and brightness. Cheap enough for every slider tick:
     /// warmth only recolors, and the glow mask is small (it's soft, so a quarter of the pixels is plenty).
     private func restyle() {
         let size = panel.frame.size
         guard size.width > 0 else { return }
-        let g = RingLightStyle.Geometry(width: CGFloat(width), screen: size)
+        let g = RingLightStyle.Geometry(brightness: CGFloat(brightness), screen: size)
         let color = RingLightStyle.color(warmth: CGFloat(warmth))
         let boost = LightFill.boost(on: screen)
-        let key = "\(size.width)x\(size.height)@\(width)"
+        let key = "\(size.width)x\(size.height)@\(brightness)"
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)

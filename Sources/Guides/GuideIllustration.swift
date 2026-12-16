@@ -72,12 +72,6 @@ final class GuideIllustration: NSView {
         ticker.start(in: self)
     }
 
-    /// Show one still moment of a scene, without playing.
-    func still(_ scene: GuideScene, at time: Double) {
-        self.scene = scene
-        apply(scene.pose(at: time))
-    }
-
     func stop() {
         ticker.stop()
     }
@@ -247,9 +241,8 @@ final class GuideIllustration: NSView {
         screen.addSublayer(guideTip)
     }
 
-    /// The person in the mirror: a photo in the app's assets. The screenshot tool, which has
-    /// no app bundle, sets this from the file instead.
-    static var portrait: NSImage? = NSImage(named: "Portrait")
+    /// The person in the mirror: a photo in the app's assets.
+    private static let portrait = NSImage(named: "Portrait")
 
     private static func showPortrait(in layer: CALayer) {
         layer.contents = portrait?.cgImage(forProposedRect: nil, context: nil, hints: nil)

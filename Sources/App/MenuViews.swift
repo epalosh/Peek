@@ -1,18 +1,15 @@
 import AppKit
 
+/// Measurements shared by the menu's custom rows.
 enum MenuMetrics {
     /// Where the system draws menu item titles, so custom rows line up with "Pin" and the rest.
     static let titleInset: CGFloat = 24
 }
 
-/// A title with an on/off switch. Clicking it leaves the menu open, so settings under it can
-/// be adjusted right away. A click anywhere on the row flips the switch.
-///
-/// `.header` is bold, like "Enable" and "Ring Light"; `.item` lines up with the other
-/// item titles.
+/// A bold title with an on/off switch, like "Enable" and "Ring Light". Clicking it leaves the
+/// menu open, so settings under it can be adjusted right away. A click anywhere on the row
+/// flips the switch.
 final class SwitchRow: NSView {
-    enum Style { case header, item }
-
     var onToggle: ((Bool) -> Void)?
     var isOn: Bool {
         get { toggle.isOn }
@@ -28,22 +25,18 @@ final class SwitchRow: NSView {
     private let toggle: MenuSwitch
     private let label: NSTextField
 
-    /// `height`: the row's height; header rows default to a bit taller than items.
-    init(title: String, style: Style, height: CGFloat? = nil) {
-        toggle = MenuSwitch(size: style == .header ? NSSize(width: 32, height: 18) : NSSize(width: 28, height: 16))
+    init(title: String, height: CGFloat) {
+        toggle = MenuSwitch(size: NSSize(width: 32, height: 18))
         label = NSTextField(labelWithString: title)
-        super.init(frame: NSRect(x: 0, y: 0, width: 240, height: height ?? (style == .header ? 40 : 26)))
-        switch style {
-        case .header: label.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
-        case .item: label.font = .menuFont(ofSize: 0)
-        }
+        super.init(frame: NSRect(x: 0, y: 0, width: 240, height: height))
+        label.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
 
         for view in [label, toggle] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
         NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: style == .header ? 14 : MenuMetrics.titleInset),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
             label.centerYAnchor.constraint(equalTo: centerYAnchor),
             toggle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
             toggle.centerYAnchor.constraint(equalTo: centerYAnchor),

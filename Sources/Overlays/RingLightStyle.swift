@@ -1,9 +1,9 @@
 import AppKit
 
 /// How the ring light looks: the band of light and its glow, its color, and the soft spot around
-/// the cursor. Shared with the tools that render the README's GIF.
+/// the cursor. Also used by the tools that render the App Store screenshots and README GIFs.
 enum RingLightStyle {
-    /// The band of light for a Width from 0 to 1, on a screen of `size`.
+    /// The band of light for a Brightness from 0 to 1, on a screen of `size`.
     ///
     /// Up to half way, it's a ring around the edge that grows from a thin tube to a thick band,
     /// in fine steps. Past half way, the band grows inward until the whole screen is lit.
@@ -17,7 +17,7 @@ enum RingLightStyle {
         /// Where the ring ends and filling the screen begins.
         static let ringPart: CGFloat = 0.5
 
-        init(width s: CGFloat, screen size: CGSize) {
+        init(brightness s: CGFloat, screen size: CGSize) {
             let s = min(max(s, 0), 1)
             if s <= Self.ringPart {
                 let k = s / Self.ringPart

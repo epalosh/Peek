@@ -1,7 +1,7 @@
 import Foundation
 
 /// Everything Peek remembers between launches, in one place. Kept in UserDefaults, on this Mac only.
-/// The keys are the ones Peek has always used, so choices saved by earlier versions carry over.
+/// Keep the keys as they are: changing one forgets what people already chose.
 enum Settings {
     private static let store = UserDefaults.standard
 
@@ -33,7 +33,8 @@ enum Settings {
     }
 
     /// 0 is a thin ring around the edge, 0.5 a thick band, 1 the whole screen lit.
-    static var ringLightWidth: Double {
+    /// (Stored as "width": it's how far the light reaches into the screen.)
+    static var ringLightBrightness: Double {
         get { value("ringLight.width", default: 0.25) }
         set { store.set(newValue, forKey: "ringLight.width") }
     }

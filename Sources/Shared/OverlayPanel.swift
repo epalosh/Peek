@@ -113,9 +113,4 @@ extension NSScreen {
     static var underMouse: NSScreen? {
         containing(NSEvent.mouseLocation) ?? main
     }
-
-    /// The display's ID, for APIs below AppKit.
-    var displayID: CGDirectDisplayID? {
-        deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
-    }
 }

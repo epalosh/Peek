@@ -1,6 +1,6 @@
 import AppKit
 
-/// Draws the path from the notch to the card faintly on screen (Settings → Show Guide Lines),
+/// Draws the path from the hover area to the card faintly on screen (Settings → Show Guide Lines),
 /// so you can see how the card decides to stay open. Never takes clicks.
 final class GuideLinesOverlay {
     private let panel = OverlayPanel(level: .peekGuideLines, ignoresMouse: true)
@@ -30,7 +30,7 @@ final class GuideLinesOverlay {
         view.layer?.addSublayer(tip)
     }
 
-    /// Draw `hull` (screen coordinates), with a dot where the cursor left the notch.
+    /// Draw `hull` (screen coordinates), with a dot where the cursor left the hover area.
     func show(_ hull: [NSPoint], apex: NSPoint, on screen: NSScreen) {
         guard isOn, hull.count >= 3 else { return hide() }
         if panel.frame != screen.frame { panel.setFrame(screen.frame, display: false) }

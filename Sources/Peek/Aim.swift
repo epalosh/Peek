@@ -1,7 +1,7 @@
 import AppKit
 
-/// The "safe triangle" from menu design: after the cursor leaves the notch, the card stays
-/// open as long as the cursor is inside the shape spanned by where it left the notch
+/// The "safe triangle" from menu design: after the cursor leaves the hover area, the card stays
+/// open as long as the cursor is inside the shape spanned by where it left the hover area
 /// and the card's corners. Moving toward the card keeps you inside; veering away closes it.
 enum Aim {
     /// How forgiving the tip of the triangle is, in points.

@@ -31,9 +31,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     var onEnabledChanged: (() -> Void)?
 
     private let controller: PeekController
-    private let header = SwitchRow(title: "Enable", style: .header, height: 32)
+    private let header = SwitchRow(title: "Enable", height: 32)
     private let cameraItem = NSMenuItem(title: "Allow camera access…", action: nil, keyEquivalent: "")
-    private let ringLightRow = SwitchRow(title: "Ring Light", style: .header, height: 26)
+    private let ringLightRow = SwitchRow(title: "Ring Light", height: 26)
     private let warmthRow = SliderRow(title: "Warmth")
     private let brightnessRow = SliderRow(title: "Brightness")
     private let dimRow = SliderRow(title: "Dim Screen")
@@ -62,7 +62,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(viewItem(warmthRow))
         warmthRow.onChange = { [weak self] value in self?.adjustRingLight { $0.warmth = value } }
         menu.addItem(viewItem(brightnessRow))
-        brightnessRow.onChange = { [weak self] value in self?.adjustRingLight { $0.width = value } }
+        brightnessRow.onChange = { [weak self] value in self?.adjustRingLight { $0.brightness = value } }
         menu.addItem(viewItem(dimRow))
         dimRow.onChange = { [weak self] value in self?.adjustRingLight { $0.dim = value } }
 
@@ -103,7 +103,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let light = controller.ringLight
         ringLightRow.isOn = light.isOn
         warmthRow.value = light.warmth
-        brightnessRow.value = light.width
+        brightnessRow.value = light.brightness
         dimRow.value = light.dim
         updateEnabled()
         loginItem.state = LoginItem.isOn ? .on : .off

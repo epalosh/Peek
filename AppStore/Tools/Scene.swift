@@ -30,10 +30,7 @@ struct Scene {
         return CGRect(x: 1512 / 2 - w / 2, y: 982 - 33 - 10 - h, width: w, height: h)
     }()
 
-    enum Cursor { case arrow, resize }
-
     var cursor: CGPoint?
-    var cursorKind = Cursor.arrow
     var cursorAlpha: CGFloat = 1
 
     var card: CGRect? = nil
@@ -46,8 +43,7 @@ struct Scene {
 
     var thumbnail = false
     var guide: (apex: CGPoint, alpha: CGFloat)?
-    var ring: (width: CGFloat, alpha: CGFloat)?
-    var menu = false
+    var ring: (brightness: CGFloat, alpha: CGFloat)?
     var editor: (box: CGRect, landing: CGRect)?
     var editorAlpha: CGFloat = 1
     /// The top-right corner's notification and desktop icons, for the ring light close-up.
@@ -67,14 +63,13 @@ struct Scene {
             ctx.fill(bounds)
         }
         if desktopItems { drawDesktopItems(ctx) }
-        if let ring { drawRingLight(ctx, width: ring.width, alpha: ring.alpha) }
+        if let ring { drawRingLight(ctx, brightness: ring.brightness, alpha: ring.alpha) }
         drawMenuBar(ctx)
         if let guide, let card { drawGuide(ctx, apex: guide.apex, card: card, alpha: guide.alpha) }
         for ghost in ghosts { drawGhost(ctx, ghost) }
         if let card { drawCard(ctx, card) }
         if resizeHint, let card { drawResizeHint(ctx, card) }
         if thumbnail { drawThumbnail(ctx) }
-        if menu { drawMenu(ctx) }
         if let editor, editorAlpha > 0 {
             ctx.saveGState()
             ctx.setAlpha(editorAlpha)
@@ -252,12 +247,12 @@ struct Scene {
 
     private static var masks: [String: (glow: CGImage, hole: CGImage)] = [:]
 
-    private func drawRingLight(_ ctx: CGContext, width: CGFloat, alpha: CGFloat) {
+    private func drawRingLight(_ ctx: CGContext, brightness: CGFloat, alpha: CGFloat) {
         guard alpha > 0 else { return }
         let size = CGSize(width: Self.screen.width, height: Self.screen.height - Self.menuBar)
         let bounds = CGRect(origin: .zero, size: size)
-        let g = RingLightStyle.Geometry(width: width, screen: size)
-        let key = "\(width)"
+        let g = RingLightStyle.Geometry(brightness: brightness, screen: size)
+        let key = "\(brightness)"
         if Self.masks[key] == nil {
             let reach = RingLightStyle.holeSoft
             let hole = RingLightStyle.holeMask(size: CGSize(width: (size.width + reach) * 2, height: (size.height + reach) * 2))!
@@ -284,98 +279,6 @@ struct Scene {
         ctx.setFillColor(RingLightStyle.hot(color))
         ctx.fillPath(using: .evenOdd)
         ctx.endTransparencyLayer()
-        ctx.restoreGState()
-    }
-
-    // MARK: Menu
-
-    /// Peek's menu, dropped down from its icon, with the Ring Light on.
-    static let menuFrame: CGRect = {
-        let w: CGFloat = 262, h: CGFloat = 410
-        return CGRect(x: peekIcon.x - 14, y: screen.height - menuBar - 4 - h, width: w, height: h)
-    }()
-    /// The Ring Light switch, for pointing at.
-    static var ringSwitch: CGPoint { CGPoint(x: menuFrame.maxX - 30, y: menuFrame.maxY - 5 - 32 - 13) }
-
-    private func drawMenu(_ ctx: CGContext) {
-        let f = Self.menuFrame
-        let shape = CGPath(roundedRect: f, cornerWidth: 10, cornerHeight: 10, transform: nil)
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 40, color: gray(0, 0.55))
-        ctx.addPath(shape)
-        ctx.setFillColor(CGColor(srgbRed: 0.16, green: 0.16, blue: 0.17, alpha: 0.98))
-        ctx.fillPath()
-        ctx.restoreGState()
-        ctx.addPath(shape)
-        ctx.setStrokeColor(gray(1, 0.14))
-        ctx.setLineWidth(1)
-        ctx.strokePath()
-
-        var top = f.maxY - 5
-        func row(_ height: CGFloat) -> CGFloat {  // the row's vertical center
-            defer { top -= height }
-            return top - height / 2
-        }
-        func separator() {
-            let y = row(11)
-            ctx.setFillColor(gray(1, 0.14))
-            ctx.fill(CGRect(x: f.minX + 12, y: y, width: f.width - 24, height: 1))
-        }
-        withGraphics(ctx) {
-            let left = f.minX + 14, inset = f.minX + 24
-            var y = row(32)
-            _ = text("Enable", size: 13, weight: .semibold, at: CGPoint(x: left, y: y))
-            menuSwitch(ctx, on: 1, center: CGPoint(x: f.maxX - 30, y: y))
-            y = row(26)
-            _ = text("Ring Light", size: 13, weight: .semibold, at: CGPoint(x: left, y: y))
-            menuSwitch(ctx, on: 1, center: CGPoint(x: f.maxX - 30, y: y))
-            for (title, value) in [("Warmth", 0.55), ("Brightness", 0.25), ("Dim Screen", 0.0)] as [(String, CGFloat)] {
-                y = row(26)
-                _ = text(title, size: 12, weight: .regular, at: CGPoint(x: inset, y: y), color: gray(1, 0.55))
-                slider(ctx, from: f.minX + 104, to: f.maxX - 14, y: y, value: value)
-            }
-            separator()
-            _ = text("Settings", size: 11, weight: .semibold, at: CGPoint(x: inset, y: row(22)), color: gray(1, 0.45))
-            for title in ["Pin", "Show Guide Lines", "Enable at Login", "Reset Card Position", "Adjust Hover Area…"] {
-                _ = text(title, size: 13, weight: .regular, at: CGPoint(x: inset, y: row(22)))
-            }
-            separator()
-            for title in ["Tutorial", "Show Snapshots Folder"] {
-                _ = text(title, size: 13, weight: .regular, at: CGPoint(x: inset, y: row(22)))
-            }
-            separator()
-            _ = text("Lifetime peeks: 1,284", size: 13, weight: .regular, at: CGPoint(x: inset, y: row(22)), color: gray(1, 0.35))
-            separator()
-            y = row(22)
-            _ = text("Quit", size: 13, weight: .regular, at: CGPoint(x: inset, y: y))
-            _ = text("⌘Q", size: 13, weight: .regular, at: CGPoint(x: f.maxX - 16, y: y), color: gray(1, 0.45), alignRight: true)
-        }
-    }
-
-    private func menuSwitch(_ ctx: CGContext, on: CGFloat, center c: CGPoint) {
-        let track = CGRect(x: c.x - 16, y: c.y - 9, width: 32, height: 18)
-        ctx.addPath(CGPath(roundedRect: track, cornerWidth: 9, cornerHeight: 9, transform: nil))
-        ctx.setFillColor(NSColor.systemBlue.usingColorSpace(.sRGB)!.cgColor)
-        ctx.fillPath()
-        let side: CGFloat = 15
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -0.5), blur: 1.5, color: gray(0, 0.3))
-        ctx.addEllipse(in: CGRect(x: track.maxX - 1.5 - side, y: c.y - side / 2, width: side, height: side))
-        ctx.setFillColor(gray(1))
-        ctx.fillPath()
-        ctx.restoreGState()
-    }
-
-    private func slider(_ ctx: CGContext, from x0: CGFloat, to x1: CGFloat, y: CGFloat, value: CGFloat) {
-        ctx.addPath(CGPath(roundedRect: CGRect(x: x0, y: y - 2, width: x1 - x0, height: 4), cornerWidth: 2, cornerHeight: 2, transform: nil))
-        ctx.setFillColor(gray(1, 0.2))
-        ctx.fillPath()
-        let x = x0 + 7 + (x1 - x0 - 14) * value
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -0.5), blur: 2, color: gray(0, 0.4))
-        ctx.addEllipse(in: CGRect(x: x - 7, y: y - 7, width: 14, height: 14))
-        ctx.setFillColor(gray(0.96))
-        ctx.fillPath()
         ctx.restoreGState()
     }
 
@@ -515,16 +418,9 @@ struct Scene {
         ctx.saveGState()
         ctx.setAlpha(cursorAlpha)
         withGraphics(ctx) {
-            switch cursorKind {
-            case .arrow:
-                let arrow = NSCursor.arrow
-                let size = arrow.image.size, spot = arrow.hotSpot
-                arrow.image.draw(in: CGRect(x: p.x - spot.x, y: p.y - (size.height - spot.y), width: size.width, height: size.height))
-            case .resize:
-                if let image = Drawing.outlinedSymbol("arrow.up.left.and.arrow.down.right", pointSize: 13, canvas: 22) {
-                    image.draw(in: CGRect(x: p.x - 11, y: p.y - 11, width: 22, height: 22))
-                }
-            }
+            let arrow = NSCursor.arrow
+            let size = arrow.image.size, spot = arrow.hotSpot
+            arrow.image.draw(in: CGRect(x: p.x - spot.x, y: p.y - (size.height - spot.y), width: size.width, height: size.height))
         }
         ctx.restoreGState()
     }

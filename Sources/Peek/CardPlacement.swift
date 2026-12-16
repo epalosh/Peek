@@ -7,7 +7,7 @@ enum CardPlacement {
     static let minWidth: CGFloat = 160
     static let maxWidth: CGFloat = 1000
     /// The default card sits this far from the hover area.
-    static let topGap: CGFloat = 8
+    static let gap: CGFloat = 8
 
     /// Where the card opens on `screen`: your spot, or resting just inside the hover area
     /// (by default at the top center, just below the notch).
@@ -25,18 +25,18 @@ enum CardPlacement {
             return keepOnScreen(beside(area.rect(on: screen), edge: area.edge, width: width, height: height), screen)
         }
         let top = screen.safeAreaInsets.top > 0
-            ? f.maxY - screen.safeAreaInsets.top - topGap  // just below the notch
-            : screen.visibleFrame.maxY - topGap            // just below the menu bar
+            ? f.maxY - screen.safeAreaInsets.top - gap  // just below the notch
+            : screen.visibleFrame.maxY - gap            // just below the menu bar
         return NSRect(x: f.midX - width / 2, y: top - height, width: width, height: height)
     }
 
     /// Just inside the screen from a hover area, centered on it.
     private static func beside(_ zone: NSRect, edge: HoverArea.Edge, width: CGFloat, height: CGFloat) -> NSRect {
         switch edge {
-        case .top: return NSRect(x: zone.midX - width / 2, y: zone.minY - topGap - height, width: width, height: height)
-        case .bottom: return NSRect(x: zone.midX - width / 2, y: zone.maxY + topGap, width: width, height: height)
-        case .left: return NSRect(x: zone.maxX + topGap, y: zone.midY - height / 2, width: width, height: height)
-        case .right: return NSRect(x: zone.minX - topGap - width, y: zone.midY - height / 2, width: width, height: height)
+        case .top: return NSRect(x: zone.midX - width / 2, y: zone.minY - gap - height, width: width, height: height)
+        case .bottom: return NSRect(x: zone.midX - width / 2, y: zone.maxY + gap, width: width, height: height)
+        case .left: return NSRect(x: zone.maxX + gap, y: zone.midY - height / 2, width: width, height: height)
+        case .right: return NSRect(x: zone.minX - gap - width, y: zone.midY - height / 2, width: width, height: height)
         }
     }
 

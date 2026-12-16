@@ -4,9 +4,9 @@ import AppKit
 ///
 /// - Hovering over the notch (or the top center of a screen without one, or wherever you moved
 ///   the hover area) opens the card.
-/// - Leaving the notch closes it, unless the cursor is heading for the card (see `Aim`).
+/// - Leaving the hover area closes it, unless the cursor is heading for the card (see `Aim`).
 /// - Leaving the card closes it.
-/// - Clicking the notch, or the pin on the card, pins it open until it's unpinned.
+/// - Clicking the hover area, or the pin on the card, pins it open until it's unpinned.
 ///
 /// It also coordinates the things that hold the card open for a moment:
 /// snapshots, and previewing the ring light from the menu.
@@ -25,9 +25,9 @@ final class PeekController {
     private static let safeMargin: CGFloat = 12
 
     private enum Phase {
-        case inNotch
+        case inHoverArea
         case inCard
-        case aiming(apex: NSPoint)  // left the notch at `apex`, heading for the card
+        case aiming(apex: NSPoint)  // left the hover area at `apex`, heading for the card
     }
 
     private enum State {
@@ -55,7 +55,7 @@ final class PeekController {
     private var clickMonitor: Any?
 
     private var state: State = .idle
-    private var lastNotchPoint: NSPoint?
+    private var lastHoverPoint: NSPoint?
     private var closestApproach: CGFloat = 0  // nearest the cursor has come to the card while aiming
     private var lastProgressAt: TimeInterval = 0
 
@@ -96,7 +96,8 @@ final class PeekController {
         }
 
         hotKey = HotKey.commandShift6 { [weak self] in self?.takeSnapshot() }
-        // Clicks on the notch land in the menu bar, not in Peek, so listen for them system-wide.
+        // Clicks on the hover area land in other apps (the notch's in the menu bar), not in Peek,
+        // so listen for them system-wide.
         // Watching mouse clicks (not keys) needs no permission.
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
             self?.clicked(at: NSEvent.mouseLocation)
@@ -109,7 +110,7 @@ final class PeekController {
 
     // MARK: - Menu controls
 
-    /// The "Enable" switch. Off: hovering and clicking the notch do nothing.
+    /// The "Enable" switch. Off: hovering and clicking the hover area do nothing.
     private(set) var isEnabled = Settings.isEnabled
 
     func setEnabled(_ on: Bool) {
@@ -198,22 +199,22 @@ final class PeekController {
         }
 
         if screen.peekHotZone.contains(mouse) {
-            state = .open(screen: screen, phase: .inNotch)
-            lastNotchPoint = mouse
+            state = .open(screen: screen, phase: .inHoverArea)
+            lastHoverPoint = mouse
             // Preview the path, from where the cursor is now.
             guideLines.show(Aim.region(apex: mouse, card: card), apex: mouse, on: screen)
             return
         }
 
         switch phase {
-        case .inNotch, .aiming:
+        case .inHoverArea, .aiming:
             let distance = Aim.distance(from: mouse, to: card)
             let apex: NSPoint
             if case .aiming(let a) = phase {
                 apex = a
             } else {
-                // Just left the notch: start measuring progress toward the card.
-                apex = lastNotchPoint ?? mouse
+                // Just left the hover area: start measuring progress toward the card.
+                apex = lastHoverPoint ?? mouse
                 closestApproach = distance
                 lastProgressAt = now
             }
@@ -236,7 +237,7 @@ final class PeekController {
         }
     }
 
-    /// A click on the notch pins the card (opening it if needed); another click unpins it.
+    /// A click on the hover area pins the card (opening it if needed); another click unpins it.
     private func clicked(at point: NSPoint) {
         guard isEnabled, !hoverAreaEditor.isEditing, let screen = NSScreen.withHotZone(containing: point) else { return }
         if state.isOpen {
@@ -252,8 +253,8 @@ final class PeekController {
     /// `counted`: whether this counts toward Lifetime peeks (ring light previews don't).
     private func open(on screen: NSScreen, mouse: NSPoint, counted: Bool = true) {
         camera.warmUp()
-        state = .open(screen: screen, phase: .inNotch)
-        lastNotchPoint = mouse
+        state = .open(screen: screen, phase: .inHoverArea)
+        lastHoverPoint = mouse
         if counted { PeekStats.record() }
         mirror.setPlaceholder(camera.lastFrame)
         mirror.setLive(camera.isReady, animated: false)

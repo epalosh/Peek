@@ -57,31 +57,6 @@ enum MakeScreenshots {
         Device.draw(ctx, screen: screen) { scene.draw(in: $0) }
     }
 
-    /// A close-up of part of the screen, in a large rounded frame.
-    static func closeUp(_ ctx: CGContext, _ scene: Scene, region: CGRect) {
-        let width: CGFloat = 2240, height = width * region.height / region.width
-        let frame = CGRect(x: size.width / 2 - width / 2, y: 110, width: width, height: height)
-        let shape = CGPath(roundedRect: frame, cornerWidth: 56, cornerHeight: 56, transform: nil)
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -24), blur: 90, color: gray(0, 0.9))
-        ctx.addPath(shape)
-        ctx.setFillColor(gray(0.02))
-        ctx.fillPath()
-        ctx.restoreGState()
-        ctx.saveGState()
-        ctx.addPath(shape)
-        ctx.clip()
-        ctx.translateBy(x: frame.minX, y: frame.minY)
-        ctx.scaleBy(x: width / region.width, y: height / region.height)
-        ctx.translateBy(x: -region.minX, y: -region.minY)
-        scene.draw(in: ctx)
-        ctx.restoreGState()
-        ctx.addPath(shape)
-        ctx.setStrokeColor(gray(1, 0.14))
-        ctx.setLineWidth(3)
-        ctx.strokePath()
-    }
-
     /// "Or press ⌘ ⇧ 6 from anywhere." with the keys drawn as keycaps.
     static func keycapLine(_ ctx: CGContext) {
         let y = size.height - 345  // a little lower than other subheads: the keys are taller than text
